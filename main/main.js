@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const db = require('./db');
@@ -31,7 +31,7 @@ function loadWindowState() {
   } catch { return null; }
 }
 function saveWindowState() {
-  if (!win) return;
+  if (!win || win.isMaximized()) return; // 最大化状态不保存尺寸，还原时用上次的窗口大小
   try {
     const file = path.join(DATA_DIR, 'window-state.json');
     fs.writeFileSync(file, JSON.stringify(win.getBounds()));
@@ -47,6 +47,7 @@ function createWindow() {
     minWidth: 900, minHeight: 600,
     title: 'Todo 清单',
     autoHideMenuBar: true,
+    frame: false, // 无边框窗口，使用应用内自定义标题栏
     webPreferences: {
       preload: path.join(__dirname, '../preload/preload.js'),
       contextIsolation: true,
@@ -56,6 +57,11 @@ function createWindow() {
   win.loadFile(path.join(__dirname, '../renderer/index.html'));
   win.on('close', saveWindowState);
 }
+
+/* 自定义标题栏窗口控制 */
+ipcMain.on('win:minimize', () => win && win.minimize());
+ipcMain.on('win:maximize', () => win && (win.isMaximized() ? win.unmaximize() : win.maximize()));
+ipcMain.on('win:close', () => win && win.close());
 
 app.whenReady().then(() => {
   try {

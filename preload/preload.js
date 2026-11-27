@@ -39,4 +39,9 @@ contextBridge.exposeInMainWorld('todoAPI', {
     exportExcel: () => call('data:exportExcel'),
     importExcel: mode => call('data:importExcel', mode),
   },
+  window: {
+    minimize: () => ipcRenderer.send('win:minimize'),
+    maximize: () => ipcRenderer.send('win:maximize'),
+    close: () => ipcRenderer.send('win:close'),
+  },
 });

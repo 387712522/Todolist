@@ -46,7 +46,7 @@ function drawerViewHTML(t) {
     <div class="chips">
       <span class="chip">${t.status}</span>
       <span class="pri-badge pri-${t.priority}">${t.priority}</span>
-      ${t.tags.map(tag => `<span class="chip">${escHtml(tag)}</span>`).join('')}
+      ${t.tags.map(tag => `<span class="chip tag">${escHtml(tag)}</span>`).join('')}
       ${t.category ? `<span class="chip cat">${escHtml(t.category)}</span>` : ''}
     </div>
     <div class="meta-row">
@@ -108,11 +108,15 @@ function drawerEditHTML(t) {
       </div>
       <div class="form-row">
         <label>截止日期</label>
-        <input type="datetime-local" id="e-due" value="${toInputDT(t.dueDate)}">
+        <div class="due-wrap">
+          <input type="text" id="e-due" value="${toTextDT(t.dueDate)}" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
+          <span class="due-ico">📅</span>
+          <input type="datetime-local" class="due-pick" title="点选日期时间" onchange="duePicked(this)">
+        </div>
       </div>
       <div class="form-row">
         <label>任务状态</label>
-        <select id="e-status">${['未完成', '进行中', '已完成'].map(s =>
+        <select id="e-status">${['未开始', '进行中', '已完成'].map(s =>
           `<option ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
       </div>
     </div>
@@ -161,7 +165,7 @@ async function drawerAction() {
     await window.todoAPI.tasks.update(drawerTaskId, {
       title,
       priority: $('#e-priority').value,
-      dueDate: fromInputDT($('#e-due').value),
+      dueDate: parseDueText($('#e-due').value),
       category: $('#e-category').value,
       tags: mselValues('e-tags'),
       status: $('#e-status').value,
@@ -170,6 +174,7 @@ async function drawerAction() {
     });
     drawerMode = 'view';
     await afterWrite();
+    renderDrawer(); // 保存后回到详情查看态（按钮变回"编辑"，界面恢复只读）
     toast('任务已保存');
   } catch (err) { toast(err.message); }
 }
@@ -178,6 +183,10 @@ function closeDrawer() {
   drawerMode = 'view';
   $('#drawerMask').classList.remove('show');
   $('#drawer').classList.remove('show');
+}
+/* 遮罩点击：查看态直接关闭；编辑态不响应（须 × / Esc 关闭），防止误触丢内容 */
+function drawerMaskClick() {
+  if (drawerMode === 'view') closeDrawer();
 }
 
 /* ---------- 数据菜单 ---------- */

@@ -1,7 +1,7 @@
 const ExcelJS = require('exceljs');
 
 const PRI = ['急', '高', '中', '低'];
-const STATUS = ['未完成', '进行中', '已完成'];
+const STATUS = ['未开始', '进行中', '已完成'];
 const HEADERS = ['标题', '重要程度', '截止日期', '分类', '标签', '状态', '进展记录', '备注', '创建时间', '完成时间', '更新时间'];
 
 /* ---------- 导出 ---------- */
@@ -85,7 +85,7 @@ async function importExcel(db, filePath, mode) {
         dueDate: r.dueDate,
         category: r.category || '未分类',
         tags: r.tags,
-        status: STATUS.includes(r.status) ? r.status : '未完成',
+        status: STATUS.includes(r.status) ? r.status : '未开始',
         progressNote: r.progressNote,
         notes: r.notes,
       });

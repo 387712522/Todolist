@@ -30,7 +30,7 @@ function init(dbPath) {
       priority TEXT NOT NULL DEFAULT '中',
       due_date TEXT,
       category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
-      status TEXT NOT NULL DEFAULT '未完成',
+      status TEXT NOT NULL DEFAULT '未开始',
       progress_note TEXT DEFAULT '',
       notes TEXT DEFAULT '',
       created_at TEXT NOT NULL DEFAULT (datetime('now','localtime')),
@@ -60,6 +60,8 @@ function seed() {
   _db.prepare("DELETE FROM categories WHERE name = '未分类'").run();
   // 旧版仅日期的截止日期迁移为日期+时间（截止时刻按当天 23:59:59）
   _db.prepare("UPDATE tasks SET due_date = due_date || ' 23:59:59' WHERE due_date IS NOT NULL AND length(due_date) = 10").run();
+  // 状态「未完成」统一更名为「未开始」
+  _db.prepare("UPDATE tasks SET status = '未开始' WHERE status = '未完成'").run();
 }
 
 /* ---------- 截止日期归一化：统一为 'YYYY-MM-DD HH:MM:SS' ---------- */
@@ -146,7 +148,7 @@ function createTask(data) {
       INSERT INTO tasks (title, priority, due_date, category_id, status, progress_note, notes, created_at, updated_at, completed_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'), datetime('now','localtime'), ?)
     `).run(data.title, data.priority || '中', normDueDate(data.dueDate), catId,
-      data.status || '未完成', data.progressNote || '', data.notes || '', completed);
+      data.status || '未开始', data.progressNote || '', data.notes || '', completed);
     const id = info.lastInsertRowid;
     setTaskTags(id, data.tags);
     return getTask(id);
@@ -167,7 +169,7 @@ function updateTask(id, data) {
         progress_note=?, notes=?, updated_at=datetime('now','localtime'), completed_at=?
       WHERE id=?
     `).run(data.title, data.priority || '中', normDueDate(data.dueDate), catId,
-      data.status || '未完成', data.progressNote || '', data.notes || '', completedAt, id);
+      data.status || '未开始', data.progressNote || '', data.notes || '', completedAt, id);
     setTaskTags(id, data.tags);
     return getTask(id);
   })();
@@ -181,7 +183,7 @@ function setPriority(id, priority) {
 function toggleStatus(id) {
   const old = getTaskRaw(id);
   if (!old) throw new Error('任务不存在');
-  const next = { '未完成': '进行中', '进行中': '已完成', '已完成': '未完成' }[old.status];
+  const next = { '未开始': '进行中', '进行中': '已完成', '已完成': '未开始' }[old.status];
   const completedAt = next === '已完成' ? nowStr() : null;
   _db.prepare("UPDATE tasks SET status=?, completed_at=?, updated_at=datetime('now','localtime') WHERE id=?")
     .run(next, completedAt, id);
@@ -245,7 +247,7 @@ function statsOverview() {
   const one = sql => _db.prepare(sql).get().n;
   return {
     total: one('SELECT COUNT(*) n FROM tasks WHERE deleted_at IS NULL'),
-    todo: one("SELECT COUNT(*) n FROM tasks WHERE deleted_at IS NULL AND status='未完成'"),
+    todo: one("SELECT COUNT(*) n FROM tasks WHERE deleted_at IS NULL AND status='未开始'"),
     doing: one("SELECT COUNT(*) n FROM tasks WHERE deleted_at IS NULL AND status='进行中'"),
     done: one("SELECT COUNT(*) n FROM tasks WHERE deleted_at IS NULL AND status='已完成'"),
     createdToday: one(`SELECT COUNT(*) n FROM tasks WHERE deleted_at IS NULL AND substr(created_at,1,10)='${today}'`),
@@ -298,7 +300,7 @@ function importJSON(data) {
           created_at, updated_at, completed_at, deleted_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
         .run(t.title, t.priority || '中', t.dueDate || null, catId,
-          t.status || '未完成', t.progressNote || '', t.notes || '',
+          t.status || '未开始', t.progressNote || '', t.notes || '',
           t.createdAt || nowStr(), t.updatedAt || t.createdAt || nowStr(),
           t.completedAt || null, t.deletedAt || null);
       setTaskTags(info.lastInsertRowid, t.tags || []);

@@ -1,5 +1,5 @@
 /* ============ 列表视图：侧栏菜单、任务列表、排序筛选、快速创建 ============ */
-let currentStatus = '未完成';
+let currentStatus = '未开始';
 let menuOpen = { tags: false, cats: false };
 let sortField = '';
 let sortAsc = true;
@@ -44,7 +44,7 @@ function renderMenu() {
 
   $('#sideMenu').innerHTML = `
     <div class="menu-title">任务状态</div>
-    ${stBtn('未完成', '待完成', cntStatus('未完成'))}
+    ${stBtn('未开始', '待完成', cntStatus('未开始') + cntStatus('进行中'))}
     ${stBtn('进行中', '进行中', cntStatus('进行中'))}
     ${stBtn('已完成', '已完成', cntStatus('已完成'))}
     ${stBtn('全部', '全部', state.tasks.length)}
@@ -73,8 +73,7 @@ function renderTaskRows(arr, sorted = false) {
         ${t.status !== '已完成' && t.dueDate && t.dueDate < nowStr() ? '<span class="overdue-badge">逾期</span>' : ''}
         <span class="pri-badge pri-${t.priority}" title="重要程度：${t.priority}">${t.priority}</span>
         ${t.dueDate ? `<span class="task-meta ${t.status !== '已完成' && t.dueDate < nowStr() ? 'overdue' : ''}">📅 ${fmtDue(t.dueDate)}</span>` : ''}
-        ${t.tags.map(tag => `<span class="chip">${escHtml(tag)}</span>`).join('')}
-        ${t.category ? `<span class="chip cat">${escHtml(t.category)}</span>` : ''}
+        <span class="row-chips">${t.tags.map(tag => `<span class="chip tag">${escHtml(tag)}</span>`).join('')}${t.category ? `<span class="chip cat">${escHtml(t.category)}</span>` : ''}</span>
         <div class="row-icons">
           <button class="icon-btn" data-tip="编辑" onclick="event.stopPropagation();openModal(${t.id})">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -94,7 +93,7 @@ function renderTaskRows(arr, sorted = false) {
 
 async function renderList() {
   const kw = $('#searchBox').value.trim().toLowerCase();
-  const showQuick = ['未完成', '进行中', '已完成', '全部'].includes(currentStatus);
+  const showQuick = ['未开始', '进行中', '已完成', '全部'].includes(currentStatus);
   $('#quickAdd').style.display = showQuick ? '' : 'none';
   $('#listToolbar').style.display = showQuick ? '' : 'none';
 
@@ -137,10 +136,12 @@ async function renderList() {
     return;
   }
 
-  let arr = state.tasks.filter(t => currentStatus === '全部' || t.status === currentStatus);
+  // 待完成清单包含「未开始 + 进行中」；进行中/已完成/全部按各自状态过滤
+  const stList = currentStatus === '未开始' ? ['未开始', '进行中'] : [currentStatus];
+  let arr = state.tasks.filter(t => currentStatus === '全部' || stList.includes(t.status));
   if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
   if (priFilter) arr = arr.filter(t => t.priority === priFilter);
-  const groups = currentStatus === '全部' ? ['未完成', '进行中', '已完成'] : [currentStatus];
+  const groups = currentStatus === '全部' ? ['未开始', '进行中', '已完成'] : stList;
   let html = '';
   for (const st of groups) {
     const sub = arr.filter(t => t.status === st).sort(activeCmp);
@@ -157,8 +158,8 @@ async function quickCreate() {
   const title = $('#quickAdd').value.trim();
   if (!title) { toast('请输入任务标题'); $('#quickAdd').focus(); return; }
   const t = await window.todoAPI.tasks.create({
-    title, priority: '急', dueDate: `${fmtDate(new Date())} 23:59:59`,
-    category: '', tags: [], status: '未完成', progressNote: '', notes: '',
+    title, priority: '急', dueDate: `${fmtDate(new Date())} 18:00:00`,
+    category: '', tags: [], status: '未开始', progressNote: '', notes: '',
   });
   $('#quickAdd').value = '';
   await afterWrite();
@@ -170,7 +171,7 @@ async function toggleDone(id, checked) {
   const t = state.tasks.find(x => x.id === id); if (!t) return;
   await window.todoAPI.tasks.update(id, {
     ...t, tags: t.tags, category: t.category,
-    status: checked ? '已完成' : '未完成',
+    status: checked ? '已完成' : '未开始',
   });
   await afterWrite();
   if (checked) toast(`「${t.title}」已完成`);

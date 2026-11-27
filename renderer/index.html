@@ -7,9 +7,25 @@
 </head>
 <body>
 
+<!-- 自定义标题栏：品牌 + 窗口控制，可拖拽移动窗口、双击最大化 -->
+<div class="titlebar">
+  <div class="tb-title"><span class="tb-logo">T</span>Todo 清单</div>
+  <div class="tb-controls">
+    <button class="tb-btn" title="最小化" onclick="window.todoAPI.window.minimize()">
+      <svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.2"/></svg>
+    </button>
+    <button class="tb-btn" title="最大化/还原" onclick="window.todoAPI.window.maximize()">
+      <svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+    </button>
+    <button class="tb-btn tb-close" title="关闭" onclick="window.todoAPI.window.close()">
+      <svg viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.2"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.2"/></svg>
+    </button>
+  </div>
+</div>
+<div class="app-body">
+
 <aside class="sidebar">
-  <div class="logo-mark">T</div>
-  <nav id="navTabs" style="display:flex;flex-direction:column;gap:6px;align-items:center;">
+  <nav id="navTabs" style="display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:4px;">
     <button class="nav-item active" data-view="list" data-tip="列表">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/>
@@ -45,22 +61,21 @@
 </aside>
 
 <div class="page">
-<header>
-  <div class="logo">Todo <span>清单</span></div>
-  <div class="header-actions">
-    <input class="search" id="searchBox" placeholder="搜索标题 / 备注…">
-    <div class="data-menu">
-      <button class="btn-ghost" id="dataMenuBtn">数据 ▾</button>
-      <div class="data-dropdown" id="dataDropdown" style="display:none">
-        <button onclick="settings.exportExcel()">导出 Excel</button>
-        <button onclick="settings.importExcel()">导入 Excel</button>
-        <button onclick="settings.exportJSON()">导出 JSON 备份</button>
-        <button onclick="settings.importJSON()">导入 JSON 备份</button>
-      </div>
+
+<!-- 工具栏：搜索 / 数据菜单 / 新增任务（位于标题栏下方，靠右对齐，不再重复品牌） -->
+<div class="toolbar">
+  <input class="search" id="searchBox" placeholder="搜索标题 / 备注…">
+  <div class="data-menu">
+    <button class="btn-ghost" id="dataMenuBtn">数据 ▾</button>
+    <div class="data-dropdown" id="dataDropdown" style="display:none">
+      <button onclick="settings.exportExcel()">导出 Excel</button>
+      <button onclick="settings.importExcel()">导入 Excel</button>
+      <button onclick="settings.exportJSON()">导出 JSON 备份</button>
+      <button onclick="settings.importJSON()">导入 JSON 备份</button>
     </div>
-    <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>
   </div>
-</header>
+  <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>
+</div>
 
 <main>
   <!-- 列表视图 -->
@@ -148,7 +163,10 @@
 <!-- 任务弹窗 -->
 <div class="modal-mask" id="modalMask">
   <div class="modal">
-    <h2 id="modalTitle">新增任务</h2>
+    <div class="modal-head">
+      <h2 id="modalTitle">新增任务</h2>
+      <button class="modal-close" title="关闭" onclick="closeModal()">×</button>
+    </div>
     <div class="form-row">
       <label>任务标题 *</label>
       <input type="text" id="f-title" maxlength="100" placeholder="请输入任务标题">
@@ -165,12 +183,16 @@
       </div>
       <div class="form-row">
         <label>截止日期</label>
-        <input type="datetime-local" id="f-due">
+        <div class="due-wrap">
+          <input type="text" id="f-due" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
+          <span class="due-ico">📅</span>
+          <input type="datetime-local" class="due-pick" title="点选日期时间" onchange="duePicked(this)">
+        </div>
       </div>
       <div class="form-row">
         <label>任务状态</label>
         <select id="f-status">
-          <option>未完成</option>
+          <option>未开始</option>
           <option>进行中</option>
           <option>已完成</option>
         </select>
@@ -204,8 +226,8 @@
   </div>
 </div>
 
-<!-- 任务详情抽屉 -->
-<div class="drawer-mask" id="drawerMask" onclick="closeDrawer()"></div>
+<!-- 任务详情抽屉：查看态点遮罩可关闭；编辑态必须 × / Esc -->
+<div class="drawer-mask" id="drawerMask" onclick="drawerMaskClick()"></div>
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
     <span class="t">任务详情</span>
@@ -234,6 +256,7 @@
 </div>
 
 <div class="toast" id="toast"></div>
+</div><!-- /app-body -->
 
 <script src="js/api.js"></script>
 <script src="js/ui.js"></script>

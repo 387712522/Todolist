@@ -13,9 +13,9 @@ function openModal(id = null, presetDate = null) {
   $('#modalTitle').textContent = t ? '编辑任务' : '新增任务';
   $('#f-title').value = t ? t.title : '';
   $('#f-priority').value = t ? t.priority : '中';
-  $('#f-due').value = t ? toInputDT(t.dueDate) : (presetDate || '');
+  $('#f-due').value = t ? toTextDT(t.dueDate) : (presetDate ? presetDate.replace('T', ' ').replace(/-/g, '/') : defaultDue());
   renderFormOptions(t ? t.tags : [], t ? t.category : '');
-  $('#f-status').value = t ? t.status : '未完成';
+  $('#f-status').value = t ? t.status : '未开始';
   $('#f-progress').value = t ? t.progressNote || '' : '';
   $('#f-notes').value = t ? t.notes : '';
   $('#btnDelete').style.display = t ? '' : 'none';
@@ -23,12 +23,13 @@ function openModal(id = null, presetDate = null) {
   if (!t) $('#f-title').focus();
 }
 function closeModal() { $('#modalMask').classList.remove('show'); }
+/* 遮罩点击不关闭：仅"取消/保存/×"按钮可关闭弹窗 */
 
 function modalData() {
   return {
     title: $('#f-title').value.trim(),
     priority: $('#f-priority').value,
-    dueDate: fromInputDT($('#f-due').value),
+    dueDate: parseDueText($('#f-due').value),
     category: $('#f-category').value,
     tags: mselValues('f-tags'),
     status: $('#f-status').value,
@@ -58,5 +59,5 @@ async function deleteTask() {
 }
 
 function bindModal() {
-  $('#modalMask').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+  /* 遮罩点击不关闭弹窗（仅取消/保存/× 关闭） */
 }

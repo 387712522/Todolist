@@ -21,7 +21,27 @@ function nowStr() {
 }
 /* 截止日期存储格式 ↔ datetime-local 输入框格式 */
 const toInputDT = v => v ? String(v).slice(0, 16).replace(' ', 'T') : '';
+/* 新增任务默认截止时间：当天 18:00（文本框格式 年/月/日 时:分） */
+const defaultDue = () => `${fmtDate(new Date()).replace(/-/g, '/')} 18:00`;
 const fromInputDT = v => v ? v.replace('T', ' ') + ':00' : null;
+/* 截止日期文本框（年/月/日 时:分，可鼠标选中复制）↔ 存储格式（年-月-日 时:分:秒） */
+const toTextDT = v => v ? String(v).slice(0, 16).replace(/-/g, '/') : '';
+function parseDueText(v) {
+  const s = String(v || '').trim();
+  if (!s) return null;
+  const m = s.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/);
+  if (!m) throw new Error('截止日期格式应为 YYYY/MM/DD HH:MM');
+  const [, Y, Mo, D, H, Mi, Se] = m;
+  const dt = new Date(+Y, +Mo - 1, +D, +H, +Mi, +(Se || 0));
+  if (dt.getDate() !== +D || dt.getMonth() !== +Mo - 1) throw new Error('截止日期无效');
+  const p = n => String(n).padStart(2, '0');
+  return `${Y}-${p(Mo)}-${p(D)} ${p(H)}:${p(Mi)}:${Se ? p(Se) : '00'}`;
+}
+/* 隐藏的原生日期选择器选中后回填文本框 */
+function duePicked(picker) {
+  picker.parentElement.querySelector('input[type=text]').value =
+    picker.value ? picker.value.replace('T', ' ').replace(/-/g, '/') : '';
+}
 /* 任务行日期显示格式：年/月/日 时:分（如 2026/11/30 23:59） */
 const fmtDue = v => {
   if (!v) return '';
@@ -37,19 +57,23 @@ function mselRender(id, options, selected) {
   el.classList.add('msel');
   el.innerHTML = `
     <button type="button" class="msel-btn" onclick="event.stopPropagation();mselToggle('${id}')">
-      <span id="${id}-label"></span><i>▾</i>
+      <span class="msel-tags" id="${id}-label"></span><i>▾</i>
     </button>
     <div class="msel-list" id="${id}-list" style="display:none" onclick="event.stopPropagation()">
       ${options.length ? options.map(o => `
-        <label class="msel-opt"><input type="checkbox" value="${escHtml(o)}"
-          ${selected.includes(o) ? 'checked' : ''} onchange="mselChange('${id}', this)"><span>${escHtml(o)}</span></label>`).join('')
+        <div class="msel-opt${selected.includes(o) ? ' on' : ''}" data-v="${escHtml(o)}"
+          onclick="mselPick('${id}', this.dataset.v)">${escHtml(o)}</div>`).join('')
       : '<div class="msel-empty">暂无标签，可在侧栏新建</div>'}
     </div>`;
   mselLabel(id);
 }
+/* 按钮内显示已选标签胶囊，胶囊尾部小 × 可移除该标签 */
 function mselLabel(id) {
   const v = _msel[id];
-  document.getElementById(id + '-label').textContent = v.length ? v.join('、') : '未选择';
+  document.getElementById(id + '-label').innerHTML = v.length
+    ? v.map(t => `<span class="msel-chip">${escHtml(t)}<i class="msel-x" data-v="${escHtml(t)}"
+        onclick="event.stopPropagation();mselRemove('${id}', this.dataset.v)">×</i></span>`).join('')
+    : '<span class="msel-none">未选择</span>';
 }
 function mselToggle(id) {
   const list = document.getElementById(id + '-list');
@@ -57,10 +81,20 @@ function mselToggle(id) {
   document.querySelectorAll('.msel-list').forEach(l => (l.style.display = 'none'));
   list.style.display = open ? '' : 'none';
 }
-function mselChange(id, cb) {
-  const v = _msel[id];
-  if (cb.checked) { if (!v.includes(cb.value)) v.push(cb.value); }
-  else _msel[id] = v.filter(x => x !== cb.value);
+/* 点击选项切换选中（无复选框，选中项高亮） */
+function mselPick(id, v) {
+  const arr = _msel[id];
+  const i = arr.indexOf(v);
+  if (i >= 0) arr.splice(i, 1); else arr.push(v);
+  document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o =>
+    o.classList.toggle('on', arr.includes(o.dataset.v)));
+  mselLabel(id);
+}
+/* 点击胶囊尾部 × 移除该标签 */
+function mselRemove(id, v) {
+  _msel[id] = _msel[id].filter(x => x !== v);
+  document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o =>
+    o.classList.toggle('on', _msel[id].includes(o.dataset.v)));
   mselLabel(id);
 }
 function mselValues(id) { return [...(_msel[id] || [])]; }

@@ -19,7 +19,7 @@ app.whenReady().then(async () => {
 
     // 基础种子
     check('默认无内置分类', db.listCategories().length === 0);
-    const t0 = db.createTask({ title: '无分类任务', status: '未完成', priority: '中', tags: [] });
+    const t0 = db.createTask({ title: '无分类任务', status: '未开始', priority: '中', tags: [] });
     check('无分类任务 category 为空', db.getTask(t0.id).category === '');
     check('内置标签 3 个', db.listTags().length === 3);
 
@@ -38,7 +38,7 @@ app.whenReady().then(async () => {
     // completed_at 状态转换
     const t2 = db.updateTask(t1.id, { ...t1, status: '已完成' });
     check('状态→已完成 写入 completed_at', !!t2.completedAt);
-    const t3 = db.updateTask(t1.id, { ...t1, status: '未完成' });
+    const t3 = db.updateTask(t1.id, { ...t1, status: '未开始' });
     check('离开已完成 清空 completed_at', t3.completedAt === null);
     check('更新进展记录', db.updateTask(t1.id, { ...t1, progressNote: '11-26 完成' }).progressNote === '11-26 完成');
 
@@ -73,7 +73,7 @@ app.whenReady().then(async () => {
     check('清空回收站', db.listTasks({ trash: true }).length === 0);
 
     // 标签/分类删除
-    const t5 = db.createTask({ title: '标签级联', category: '项目A', tags: ['紧急'], status: '未完成', priority: '中' });
+    const t5 = db.createTask({ title: '标签级联', category: '项目A', tags: ['紧急'], status: '未开始', priority: '中' });
     const tag = db.listTags().find(t => t.name === '紧急');
     db.deleteTag(tag.id);
     check('删除标签后任务保留且解除关联', db.getTask(t5.id).tags.length === 0);
@@ -94,7 +94,7 @@ app.whenReady().then(async () => {
     check('Excel 往返：标题还原', back.some(t => t.title === '写周报'));
     check('Excel 往返：标签还原', orig.tags.join(',') === snapshot.tags.join(','));
     check('Excel 往返：日期还原（归一化为日期+时间）', orig.dueDate === '2026-11-30 23:59:59');
-    const t6 = db.createTask({ title: '日期时间格式', dueDate: '2026-11-26 09:30', category: '', tags: [], status: '未完成', priority: '低' });
+    const t6 = db.createTask({ title: '日期时间格式', dueDate: '2026-11-26 09:30', category: '', tags: [], status: '未开始', priority: '低' });
     check('仅分钟输入补齐秒', db.getTask(t6.id).dueDate === '2026-11-26 09:30:00');
     check('Excel 往返：进展还原', orig.progressNote === '11-26 完成');
 

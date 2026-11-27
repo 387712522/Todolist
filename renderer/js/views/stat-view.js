@@ -5,7 +5,7 @@ let dailyCache = null;
 async function renderStats() {
   const o = await window.todoAPI.stats.overview();
   const cards = [
-    ['任务总数', o.total, ''], ['未完成', o.todo, 'c-red'],
+    ['任务总数', o.total, ''], ['未开始', o.todo, 'c-red'],
     ['进行中', o.doing, 'c-accent'], ['已完成', o.done, 'c-green'],
     ['今日新增', o.createdToday, 'c-accent'], ['今日完成', o.completedToday, 'c-green'],
   ];
