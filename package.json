@@ -1,0 +1,51 @@
+{
+  "name": "todo-list-app",
+  "version": "1.0.0",
+  "description": "本地极简 Todo 清单（Electron + SQLite）",
+  "main": "main/main.js",
+  "author": "TodoList",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "postinstall": "node node_modules/electron/install.js && cd node_modules/better-sqlite3 && prebuild-install -r electron -t 33.4.11 || echo WARN: prebuild download failed, run scripts/fix-native.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "exceljs": "^4.4.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.7.2",
+    "electron": "^33.3.1",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.todolist.app",
+    "productName": "TodoList",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main/**",
+      "renderer/**",
+      "preload/**",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "node_modules/better-sqlite3/**"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "TodoList-Setup-${version}.${ext}"
+    }
+  }
+}

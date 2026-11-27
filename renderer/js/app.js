@@ -1,0 +1,202 @@
+/* ============ 应用入口：视图路由、任务详情抽屉 ============ */
+let currentView = 'list';
+let drawerTaskId = null;
+let drawerMode = 'view'; // view | edit
+
+function renderAll() {
+  renderMenu();
+  renderList();
+  renderQuad();
+  renderCal();
+}
+
+/* ---------- 视图切换 ---------- */
+$('#navTabs').addEventListener('click', e => {
+  const btn = e.target.closest('button'); if (!btn) return;
+  currentView = btn.dataset.view;
+  document.querySelectorAll('#navTabs button').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + currentView));
+  if (currentView === 'stats') renderStats();
+});
+
+/* ---------- 任务详情抽屉 ---------- */
+function remainText(t) {
+  if (!t.dueDate) return { text: '—', cls: 'remain' };
+  const [datePart, timePart] = t.dueDate.split(' ');
+  const [y, m, d] = datePart.split('-').map(Number);
+  const [hh, mm, ss] = (timePart || '23:59:59').split(':').map(Number);
+  const deadline = new Date(y, m - 1, d, hh, mm, ss || 0); // 截止时刻精确到秒
+  const diff = deadline - Date.now();
+  if (diff <= 0) {
+    const over = -diff;
+    return { text: `已逾期 ${Math.floor(over / DAY)} 天 ${Math.floor(over % DAY / 3600000)} 小时 ${Math.floor(over % 3600000 / 60000)} 分钟`, cls: 'remain over' };
+  }
+  const mins = Math.floor(diff / 60000);
+  const parts = [];
+  if (mins >= 1440) parts.push(Math.floor(mins / 1440) + ' 天');
+  if (mins % 1440 >= 60) parts.push(Math.floor(mins % 1440 / 60) + ' 小时');
+  parts.push(mins % 60 + ' 分钟');
+  return { text: `剩余 ${parts.join(' ')}`, cls: 'remain ' + (mins < 1440 ? 'warn' : 'ok') };
+}
+
+function drawerViewHTML(t) {
+  const r = remainText(t);
+  return `
+    <h2 class="${t.status === '已完成' ? 'done' : ''}">${escHtml(t.title)}</h2>
+    <div class="chips">
+      <span class="chip">${t.status}</span>
+      <span class="pri-badge pri-${t.priority}">${t.priority}</span>
+      ${t.tags.map(tag => `<span class="chip">${escHtml(tag)}</span>`).join('')}
+      ${t.category ? `<span class="chip cat">${escHtml(t.category)}</span>` : ''}
+    </div>
+    <div class="meta-row">
+      <div class="meta-item">
+        <span class="meta-icon" data-tip="截止日期">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <rect x="3" y="4.5" width="18" height="17" rx="2.5"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+            <line x1="8" y1="2.5" x2="8" y2="6.5"/>
+            <line x1="16" y1="2.5" x2="16" y2="6.5"/>
+          </svg>
+        </span>
+        <div class="sec-value" style="line-height:30px">${t.dueDate || '无截止日期'}</div>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon" data-tip="剩余时间">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="12 7 12 12 15.5 14"/>
+          </svg>
+        </span>
+        <div class="${r.cls}" style="line-height:30px">${r.text}</div>
+      </div>
+      <div class="meta-item">
+        <span class="meta-icon" data-tip="创建时间">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4.5" width="18" height="17" rx="2.5"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+            <line x1="8" y1="2.5" x2="8" y2="6.5"/>
+            <line x1="16" y1="2.5" x2="16" y2="6.5"/>
+            <line x1="12" y1="13" x2="12" y2="18"/>
+            <line x1="9.5" y1="15.5" x2="14.5" y2="15.5"/>
+          </svg>
+        </span>
+        <div class="sec-value" style="line-height:30px">${t.createdAt || '—'}</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="sec-label">任务进展</div>
+      <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
+    </div>
+    <div class="section">
+      <div class="sec-label">备注</div>
+      <div class="sec-value">${escHtml(t.notes) || '无'}</div>
+    </div>`;
+}
+
+function drawerEditHTML(t) {
+  return `
+    <div class="form-row">
+      <label>任务标题 *</label>
+      <input type="text" id="e-title" maxlength="100" value="${escHtml(t.title)}">
+    </div>
+    <div class="form-3col">
+      <div class="form-row">
+        <label>重要程度</label>
+        <select id="e-priority">${['急', '高', '中', '低'].map(p =>
+          `<option ${t.priority === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+      </div>
+      <div class="form-row">
+        <label>截止日期</label>
+        <input type="datetime-local" id="e-due" value="${toInputDT(t.dueDate)}">
+      </div>
+      <div class="form-row">
+        <label>任务状态</label>
+        <select id="e-status">${['未完成', '进行中', '已完成'].map(s =>
+          `<option ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="form-2col">
+      <div class="form-row">
+        <label>任务标签</label>
+        <div class="msel" id="e-tags"></div>
+      </div>
+      <div class="form-row">
+        <label>任务分类</label>
+        <select id="e-category"><option value="" ${!t.category ? 'selected' : ''}>（无）</option>${catNames().map(c =>
+          `<option ${c === t.category ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="form-row">
+      <label>任务进展</label>
+      <textarea id="e-progress" placeholder="记录每天的进展，如：&#10;11-25 完成数据整理&#10;11-26 联调接口，待测试&#10;提示：Ctrl+; 快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
+    </div>
+    <div class="form-row">
+      <label>备注</label>
+      <textarea id="e-notes">${escHtml(t.notes || '')}</textarea>
+    </div>`;
+}
+
+function openDrawer(id) {
+  const t = state.tasks.find(x => x.id === id); if (!t) return;
+  drawerTaskId = id;
+  drawerMode = 'view';
+  $('#drawerMask').classList.add('show');
+  $('#drawer').classList.add('show');
+  renderDrawer();
+}
+function renderDrawer() {
+  const t = state.tasks.find(x => x.id === drawerTaskId);
+  if (!t) { closeDrawer(); return; }
+  $('#d-body').innerHTML = drawerMode === 'view' ? drawerViewHTML(t) : drawerEditHTML(t);
+  if (drawerMode === 'edit') mselRender('e-tags', tagNames(), t.tags);
+  $('#d-action').textContent = drawerMode === 'view' ? '编辑' : '保存';
+}
+async function drawerAction() {
+  if (drawerMode === 'view') { drawerMode = 'edit'; renderDrawer(); return; }
+  const title = $('#e-title').value.trim();
+  if (!title) { toast('请填写任务标题'); $('#e-title').focus(); return; }
+  const t = state.tasks.find(x => x.id === drawerTaskId);
+  try {
+    await window.todoAPI.tasks.update(drawerTaskId, {
+      title,
+      priority: $('#e-priority').value,
+      dueDate: fromInputDT($('#e-due').value),
+      category: $('#e-category').value,
+      tags: mselValues('e-tags'),
+      status: $('#e-status').value,
+      progressNote: $('#e-progress').value,
+      notes: $('#e-notes').value,
+    });
+    drawerMode = 'view';
+    await afterWrite();
+    toast('任务已保存');
+  } catch (err) { toast(err.message); }
+}
+function closeDrawer() {
+  drawerTaskId = null;
+  drawerMode = 'view';
+  $('#drawerMask').classList.remove('show');
+  $('#drawer').classList.remove('show');
+}
+
+/* ---------- 数据菜单 ---------- */
+$('#dataMenuBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  const dd = $('#dataDropdown');
+  dd.style.display = dd.style.display === 'none' ? '' : 'none';
+});
+document.addEventListener('click', () => { $('#dataDropdown').style.display = 'none'; });
+
+/* ---------- 全局按键 / 启动 ---------- */
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeDrawer(); }
+});
+
+(async function init() {
+  bindListView();
+  bindModal();
+  bindStatView();
+  await reloadAll();
+  renderAll();
+})();
