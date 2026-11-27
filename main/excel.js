@@ -2,20 +2,32 @@ const ExcelJS = require('exceljs');
 
 const PRI = ['急', '高', '中', '低'];
 const STATUS = ['未开始', '进行中', '已完成'];
-const HEADERS = ['标题', '重要程度', '截止日期', '分类', '标签', '状态', '进展记录', '备注', '创建时间', '完成时间', '更新时间'];
+const HEADERS = ['标题', '重要程度', '截止日期', '分类', '标签', '子任务', '状态', '进展记录', '备注', '创建时间', '完成时间', '更新时间'];
+
+/* 子任务序列化：✓ 已完成；○ 未完成，分号分隔 */
+const subText = subs => (subs || []).map(s => `${s.done ? '✓' : '○'} ${s.title}`).join('；');
+/* 子任务解析：兼容 ✓/√/☑ 为完成，○/无标记为未完成 */
+function parseSubtasks(v) {
+  const s = String(v ?? '').trim();
+  if (!s) return [];
+  return s.split(/[；;\n]+/).map(x => x.trim()).filter(Boolean).map(item => {
+    const m = item.match(/^([✓√☑○◯☐]?)\s*(.+)$/);
+    return { title: (m[2] || '').trim(), done: /[✓√☑]/.test(m[1] || '') };
+  }).filter(x => x.title);
+}
 
 /* ---------- 导出 ---------- */
 async function exportExcel(db, filePath) {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('任务');
-  ws.columns = HEADERS.map(h => ({ header: h, width: h === '标题' || h === '进展记录' ? 36 : h === '备注' ? 24 : 14 }));
+  ws.columns = HEADERS.map(h => ({ header: h, width: h === '标题' || h === '进展记录' ? 36 : h === '备注' || h === '子任务' ? 24 : 14 }));
   ws.getRow(1).font = { bold: true };
   ws.views = [{ state: 'frozen', ySplit: 1 }];
 
   for (const t of db.listTasks()) {
     ws.addRow([
       t.title, t.priority, t.dueDate || '', t.category,
-      t.tags.join('、'), t.status, t.progressNote || '', t.notes || '',
+      t.tags.join('、'), subText(t.subtasks), t.status, t.progressNote || '', t.notes || '',
       t.createdAt || '', t.completedAt || '', t.updatedAt || '',
     ]);
   }
@@ -64,11 +76,12 @@ async function importExcel(db, filePath, mode) {
       dueDate: normDate(get(3)),
       category: String(get(4) ?? '').trim(),
       tags: String(get(5) ?? '').split(/[、,，]/).map(s => s.trim()).filter(Boolean),
-      status: String(get(6) ?? '').trim(),
-      progressNote: String(get(7) ?? '').trim(),
-      notes: String(get(8) ?? '').trim(),
-      createdAt: get(9) ? normDate(get(9)) : null,
-      completedAt: normDate(get(10)),
+      subtasks: parseSubtasks(get(6)),
+      status: String(get(7) ?? '').trim(),
+      progressNote: String(get(8) ?? '').trim(),
+      notes: String(get(9) ?? '').trim(),
+      createdAt: get(10) ? normDate(get(10)) : null,
+      completedAt: normDate(get(11)),
     });
   });
 
@@ -88,6 +101,7 @@ async function importExcel(db, filePath, mode) {
         status: STATUS.includes(r.status) ? r.status : '未开始',
         progressNote: r.progressNote,
         notes: r.notes,
+        subtasks: r.subtasks,
       });
       success++;
     }

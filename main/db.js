@@ -43,11 +43,20 @@ function init(dbPath) {
       tag_id INTEGER NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
       PRIMARY KEY (task_id, tag_id)
     );
+    CREATE TABLE IF NOT EXISTS subtasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      done INTEGER NOT NULL DEFAULT 0,
+      sort INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
     CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
     CREATE INDEX IF NOT EXISTS idx_tasks_priority ON tasks(priority);
     CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date);
     CREATE INDEX IF NOT EXISTS idx_tasks_completed_at ON tasks(completed_at);
     CREATE INDEX IF NOT EXISTS idx_tasks_created_at ON tasks(created_at);
+    CREATE INDEX IF NOT EXISTS idx_subtasks_task ON subtasks(task_id);
   `);
   seed();
 }
@@ -80,9 +89,14 @@ function allTaskTags() {
     SELECT tt.task_id, t.name FROM task_tags tt
     JOIN tags t ON t.id = tt.tag_id ORDER BY t.id`).all();
 }
+function allSubtasks() {
+  return _db.prepare('SELECT id, task_id, title, done FROM subtasks ORDER BY sort, id').all();
+}
 function rowsToTasks(rows) {
   const byTask = {};
   for (const r of allTaskTags()) (byTask[r.task_id] ??= []).push(r.name);
+  const subByTask = {};
+  for (const s of allSubtasks()) (subByTask[s.task_id] ??= []).push({ id: s.id, title: s.title, done: !!s.done });
   return rows.map(r => ({
     id: r.id,
     title: r.title,
@@ -90,6 +104,7 @@ function rowsToTasks(rows) {
     dueDate: r.due_date,
     category: r.category_name || '',
     tags: byTask[r.id] || [],
+    subtasks: subByTask[r.id] || [],
     status: r.status,
     progressNote: r.progress_note || '',
     notes: r.notes || '',
@@ -140,6 +155,33 @@ function setTaskTags(taskId, tagNames) {
   for (const name of tagNames || []) ins.run(taskId, ensureTag(name));
 }
 
+/* ---------- 子任务 ---------- */
+/* 整体替换某任务的子任务（新增/编辑弹窗保存、JSON 导入用） */
+function setSubtasks(taskId, list) {
+  _db.prepare('DELETE FROM subtasks WHERE task_id = ?').run(taskId);
+  const ins = _db.prepare('INSERT INTO subtasks (task_id, title, done, sort) VALUES (?, ?, ?, ?)');
+  (list || []).forEach((s, i) => {
+    if (s && s.title && String(s.title).trim()) ins.run(taskId, String(s.title).trim(), s.done ? 1 : 0, i);
+  });
+}
+function addSubtask(taskId, title) {
+  const t = String(title || '').trim();
+  if (!t) throw new Error('子任务标题不能为空');
+  const sort = (_db.prepare('SELECT COALESCE(MAX(sort), -1) m FROM subtasks WHERE task_id = ?').get(taskId).m) + 1;
+  const info = _db.prepare('INSERT INTO subtasks (task_id, title, done, sort) VALUES (?, ?, 0, ?)').run(taskId, t, sort);
+  return { id: info.lastInsertRowid, title: t, done: false };
+}
+function setSubtaskDone(id, done) {
+  _db.prepare('UPDATE subtasks SET done = ? WHERE id = ?').run(done ? 1 : 0, id);
+}
+function deleteSubtask(id) {
+  _db.prepare('DELETE FROM subtasks WHERE id = ?').run(id);
+}
+/* 主任务完成/恢复时批量同步子任务完成状态 */
+function markAllSubtasksDone(taskId, done) {
+  _db.prepare('UPDATE subtasks SET done = ? WHERE task_id = ?').run(done ? 1 : 0, taskId);
+}
+
 function createTask(data) {
   const completed = data.status === '已完成' ? nowStr() : null;
   return _db.transaction(() => {
@@ -151,6 +193,10 @@ function createTask(data) {
       data.status || '未开始', data.progressNote || '', data.notes || '', completed);
     const id = info.lastInsertRowid;
     setTaskTags(id, data.tags);
+    if (Array.isArray(data.subtasks)) {
+      // 主任务创建即为已完成 → 子任务全部同步为完成
+      setSubtasks(id, data.subtasks.map(s => ({ ...s, done: data.status === '已完成' ? true : !!s.done })));
+    }
     return getTask(id);
   })();
 }
@@ -158,6 +204,7 @@ function createTask(data) {
 function updateTask(id, data) {
   const old = getTaskRaw(id);
   if (!old) throw new Error('任务不存在');
+  const becomingDone = data.status === '已完成' && old.status !== '已完成';
   const completedAt =
     data.status === '已完成' && old.status !== '已完成' ? nowStr()
     : data.status !== '已完成' ? null
@@ -171,6 +218,10 @@ function updateTask(id, data) {
     `).run(data.title, data.priority || '中', normDueDate(data.dueDate), catId,
       data.status || '未开始', data.progressNote || '', data.notes || '', completedAt, id);
     setTaskTags(id, data.tags);
+    if (Array.isArray(data.subtasks)) {
+      // 主任务状态改为已完成 → 子任务自动全部同步为完成
+      setSubtasks(id, data.subtasks.map(s => ({ ...s, done: becomingDone ? true : !!s.done })));
+    }
     return getTask(id);
   })();
 }
@@ -187,6 +238,7 @@ function toggleStatus(id) {
   const completedAt = next === '已完成' ? nowStr() : null;
   _db.prepare("UPDATE tasks SET status=?, completed_at=?, updated_at=datetime('now','localtime') WHERE id=?")
     .run(next, completedAt, id);
+  if (next === '已完成') markAllSubtasksDone(id, 1); // 状态点轮换到已完成 → 子任务全部同步完成
   return getTask(id);
 }
 
@@ -198,6 +250,7 @@ function restoreTask(id) {
   _db.prepare("UPDATE tasks SET deleted_at=NULL WHERE id=?").run(id);
 }
 function purgeTask(id) {
+  _db.prepare('DELETE FROM subtasks WHERE task_id=?').run(id);
   _db.prepare('DELETE FROM task_tags WHERE task_id=?').run(id);
   _db.prepare('DELETE FROM tasks WHERE id=?').run(id);
 }
@@ -304,6 +357,7 @@ function importJSON(data) {
           t.createdAt || nowStr(), t.updatedAt || t.createdAt || nowStr(),
           t.completedAt || null, t.deletedAt || null);
       setTaskTags(info.lastInsertRowid, t.tags || []);
+      if (Array.isArray(t.subtasks)) setSubtasks(info.lastInsertRowid, t.subtasks);
     }
   })();
   return { success: data.tasks.length };
@@ -314,5 +368,6 @@ module.exports = {
   listTasks, getTask, createTask, updateTask, setPriority, toggleStatus,
   trashTask, restoreTask, purgeTask, emptyTrash, transactionImport, purgeAllTasks,
   listTags, createTag, deleteTag, listCategories, createCategory, deleteCategory,
+  addSubtask, setSubtaskDone, deleteSubtask, setSubtasks,
   statsOverview, statsDaily, exportJSON, importJSON,
 };

@@ -85,6 +85,16 @@ function drawerViewHTML(t) {
       </div>
     </div>
     <div class="section">
+      <div class="sec-label">子任务 ${t.subtasks?.length ? `（${t.subtasks.filter(s => s.done).length}/${t.subtasks.length} 完成）` : ''}</div>
+      <div id="d-subtasks" class="subtask-list">
+        ${t.subtasks?.length ? t.subtasks.map(s => `
+          <div class="subtask-item${s.done ? ' done' : ''}">
+            <input type="checkbox" ${s.done ? 'checked' : ''} onclick="event.stopPropagation();drawerSubDone(${t.id}, ${s.id}, this.checked)">
+            <span class="subtask-text">${escHtml(s.title)}</span>
+          </div>`).join('') : ''}
+      </div>
+    </div>
+    <div class="section">
       <div class="sec-label">任务进展</div>
       <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
     </div>
@@ -99,6 +109,14 @@ function drawerEditHTML(t) {
     <div class="form-row">
       <label>任务标题 *</label>
       <input type="text" id="e-title" maxlength="100" value="${escHtml(t.title)}">
+    </div>
+    <div class="form-row">
+      <label>子任务</label>
+      <div id="e-subtasks" class="subtask-list"></div>
+      <div class="subtask-add">
+        <input type="text" id="e-subtitle" maxlength="100" placeholder="添加子任务，回车确认">
+        <button type="button" class="subtask-add-btn" title="添加" onclick="drawerEditSubAdd()">＋</button>
+      </div>
     </div>
     <div class="form-3col">
       <div class="form-row">
@@ -133,7 +151,7 @@ function drawerEditHTML(t) {
     </div>
     <div class="form-row">
       <label>任务进展</label>
-      <textarea id="e-progress" placeholder="记录每天的进展，如：&#10;11-25 完成数据整理&#10;11-26 联调接口，待测试&#10;提示：Ctrl+; 快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
+      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
     </div>
     <div class="form-row">
       <label>备注</label>
@@ -153,11 +171,54 @@ function renderDrawer() {
   const t = state.tasks.find(x => x.id === drawerTaskId);
   if (!t) { closeDrawer(); return; }
   $('#d-body').innerHTML = drawerMode === 'view' ? drawerViewHTML(t) : drawerEditHTML(t);
-  if (drawerMode === 'edit') mselRender('e-tags', tagNames(), t.tags);
+  if (drawerMode === 'edit') {
+    mselRender('e-tags', tagNames(), t.tags);
+    drawerEditSubsRender();
+  }
   $('#d-action').textContent = drawerMode === 'view' ? '编辑' : '保存';
 }
+
+/* ---------- 抽屉编辑态：子任务编辑（草稿随保存一并提交） ---------- */
+let editSubs = []; // 进入编辑态时从任务载入
+function drawerEditSubsRender() {
+  const el = $('#e-subtasks');
+  if (!el) return;
+  el.innerHTML = editSubs.length ? editSubs.map((s, i) => `
+    <div class="subtask-item${s.done ? ' done' : ''}">
+      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="drawerEditSubToggle(${i}, this.checked)">
+      <input type="text" class="subtask-title" value="${escHtml(s.title)}"
+        onchange="drawerEditSubRename(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <button type="button" class="subtask-del" title="删除" onclick="drawerEditSubRemove(${i})">×</button>
+    </div>`).join('') : '';
+}
+function drawerEditSubAdd() {
+  const inp = $('#e-subtitle');
+  const title = inp.value.trim();
+  if (!title) return;
+  editSubs.push({ title, done: false });
+  inp.value = '';
+  drawerEditSubsRender();
+  inp.focus();
+}
+function drawerEditSubToggle(i, done) { editSubs[i].done = done; drawerEditSubsRender(); }
+function drawerEditSubRename(i, title) {
+  const t = String(title || '').trim();
+  if (!t) { toast('子任务标题不能为空'); drawerEditSubsRender(); return; }
+  editSubs[i].title = t;
+}
+function drawerEditSubRemove(i) { editSubs.splice(i, 1); drawerEditSubsRender(); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target?.id === 'e-subtitle') { e.preventDefault(); drawerEditSubAdd(); }
+});
+
 async function drawerAction() {
-  if (drawerMode === 'view') { drawerMode = 'edit'; renderDrawer(); return; }
+  if (drawerMode === 'view') {
+    drawerMode = 'edit';
+    const t0 = state.tasks.find(x => x.id === drawerTaskId);
+    editSubs = t0 ? (t0.subtasks || []).map(s => ({ ...s })) : [];
+    renderDrawer();
+    return;
+  }
   const title = $('#e-title').value.trim();
   if (!title) { toast('请填写任务标题'); $('#e-title').focus(); return; }
   const t = state.tasks.find(x => x.id === drawerTaskId);
@@ -171,6 +232,7 @@ async function drawerAction() {
       status: $('#e-status').value,
       progressNote: $('#e-progress').value,
       notes: $('#e-notes').value,
+      subtasks: editSubs,
     });
     drawerMode = 'view';
     await afterWrite();
@@ -188,6 +250,16 @@ function closeDrawer() {
 function drawerMaskClick() {
   if (drawerMode === 'view') closeDrawer();
 }
+
+/* ---------- 抽屉内子任务快捷操作 ---------- */
+async function drawerSubDone(taskId, subId, done) {
+  try {
+    await window.todoAPI.subtasks.setDone(subId, done);
+    await afterWrite();
+    renderDrawer();
+  } catch (err) { toast(err.message); }
+}
+/* 查看态不提供子任务删除（删除须进编辑态操作） */
 
 /* ---------- 数据菜单 ---------- */
 $('#dataMenuBtn').addEventListener('click', e => {

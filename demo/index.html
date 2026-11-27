@@ -110,7 +110,9 @@
   .menu-title.toggle { cursor: pointer; border-radius: 6px; user-select: none;
     font-size: 15px; font-weight: 600; color: #000; }
   .menu-title.toggle:hover { background: #f0f1f3; }
-  .menu-title .arrow { font-size: 10px; color: var(--text-2); margin-right: 6px; width: 10px; }
+  .menu-title .arrow { font-size: 10px; color: var(--text-2); margin-right: 6px; width: 10px; display: inline-flex; }
+  .chev { width: 10px; height: 10px; transition: transform .15s; }
+  .chev.rot { transform: rotate(90deg); }
   .menu-title .add-btn { margin-left: auto; }
   .menu-row { display: flex; align-items: stretch; gap: 2px; padding-right: 2px; }
   .menu-row > button[data-st] { flex: 1; min-width: 0; }
@@ -188,6 +190,61 @@
   }
   /* 行内标签/分类胶囊组：组内紧凑（4px） */
   .row-chips { display: flex; align-items: center; gap: 4px; overflow: hidden; }
+
+  /* ===== 子任务 ===== */
+  .sub-arrow {
+    width: 16px; height: 16px; flex-shrink: 0; display: inline-flex;
+    align-items: center; justify-content: center;
+    color: var(--text-2); cursor: pointer; border-radius: 4px;
+    transition: transform .15s;
+  }
+  .sub-arrow .chev { width: 11px; height: 11px; }
+  .sub-arrow:not(.none):hover { background: #e9ebee; color: var(--text); }
+  .sub-arrow.open { transform: rotate(90deg); }
+  .sub-arrow.none { visibility: hidden; cursor: default; }
+  .sub-count {
+    flex-shrink: 0; font-size: 11px; color: var(--accent);
+    background: var(--accent-bg); border-radius: 8px; padding: 1px 7px;
+  }
+  .task-row.subtask-row {
+    padding: 4px 16px 4px 24px; background: #f7f8fa; margin-top: 2px;
+    border-bottom: none; border-radius: 6px; margin-left: 8px; margin-right: 8px;
+  }
+  .sub-guide { width: 18px; height: 1px; background: var(--border); flex-shrink: 0; }
+  .task-row.subtask-row .task-title { font-size: 12.5px; color: var(--text-2); }
+  .task-row.subtask-row .task-title.done { text-decoration: line-through; }
+  .sub-del { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); border-radius: 5px; visibility: hidden; }
+  .task-row.subtask-row:hover .sub-del { visibility: visible; }
+  .sub-del:hover { background: #fdecec; color: var(--urgent); }
+  .sub-del svg { width: 11px; height: 11px; }
+  .subtask-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+  .subtask-item {
+    display: flex; align-items: center; gap: 8px; padding: 2px 4px;
+  }
+  .subtask-item input[type=checkbox] { width: 15px; height: 15px; accent-color: #30a46c; flex-shrink: 0; margin: 0; cursor: pointer; }
+  .subtask-item .subtask-title {
+    flex: 1; border: none; outline: none; background: none; font: inherit;
+    font-size: 13px; color: var(--text); padding: 2px 0;
+  }
+  .subtask-item .subtask-text { flex: 1; font-size: 13px; color: var(--text); }
+  .subtask-item.done .subtask-title, .subtask-item.done .subtask-text { text-decoration: line-through; color: var(--text-2); }
+  .subtask-item .subtask-del {
+    width: 20px; height: 20px; line-height: 18px; text-align: center; flex-shrink: 0;
+    color: var(--text-2); border-radius: 5px; font-size: 14px;
+  }
+  .subtask-item .subtask-del:hover { background: #fdecec; color: var(--urgent); }
+  .subtask-empty { font-size: 12.5px; color: var(--text-2); padding: 4px 2px; }
+  .subtask-add { display: flex; gap: 6px; }
+  .subtask-add input {
+    flex: 1; height: 30px; border: 1px dashed var(--border); border-radius: var(--radius);
+    padding: 0 10px; font: inherit; font-size: 13px; color: var(--text); outline: none; background: #fafbfc;
+  }
+  .subtask-add input:focus { border-color: var(--accent); border-style: solid; background: #fff; }
+  .subtask-add-btn {
+    width: 30px; height: 30px; flex-shrink: 0; border: 1px solid var(--border);
+    border-radius: var(--radius); color: var(--text-2); font-size: 15px;
+  }
+  .subtask-add-btn:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
   .row-icons { display: flex; gap: 4px; flex-shrink: 0; }
   .icon-btn {
     position: relative; width: 26px; height: 26px; border-radius: 6px;
@@ -611,6 +668,14 @@
       <label>任务标题 *</label>
       <input type="text" id="f-title" maxlength="100" placeholder="请输入任务标题">
     </div>
+    <div class="form-row">
+      <label>子任务</label>
+      <div id="f-subtasks" class="subtask-list"></div>
+      <div class="subtask-add">
+        <input type="text" id="f-subtitle" maxlength="100" placeholder="添加子任务，回车确认">
+        <button type="button" class="subtask-add-btn" onclick="modalAddSubtask()">＋</button>
+      </div>
+    </div>
     <div class="form-3col">
       <div class="form-row">
         <label>重要程度</label>
@@ -650,7 +715,7 @@
     </div>
     <div class="form-row">
       <label>任务进展</label>
-      <textarea id="f-progress" placeholder="记录每天的进展，如：&#10;11-25 完成数据整理&#10;11-26 联调接口，待测试&#10;提示：Ctrl+; 快速插入当天日期"></textarea>
+      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
     </div>
     <div class="form-row">
       <label>备注</label>
@@ -872,11 +937,11 @@ function renderMenu() {
     ${stBtn('已完成', '已完成', cntStatus('已完成'))}
     ${stBtn('全部', '全部', tasks.length)}
     <div class="menu-title toggle" style="margin-top:10px;" onclick="toggleMenu('tags')">
-      <span class="arrow">${menuOpen.tags ? '▾' : '▸'}</span><span>标签</span>
+      <span class="arrow">${chevron(menuOpen.tags)}</span><span>标签</span>
       <button class="add-btn" title="新建标签" onclick="event.stopPropagation();createTag()">＋</button></div>
     ${menuOpen.tags ? TAGS.map(g => subBtn('tag:' + g, g, cntTag(g), 'deleteTag')).join('') : ''}
     <div class="menu-title toggle" style="margin-top:10px;" onclick="toggleMenu('cats')">
-      <span class="arrow">${menuOpen.cats ? '▾' : '▸'}</span><span>分类</span>
+      <span class="arrow">${chevron(menuOpen.cats)}</span><span>分类</span>
       <button class="add-btn" title="新建分类" onclick="event.stopPropagation();createCategory()">＋</button></div>
     ${menuOpen.cats ? CATEGORIES.map(c => subBtn('cat:' + c, c, cntCat(c), 'deleteCategory')).join('') : ''}
     <div class="menu-title" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">回收站</div>
@@ -1008,15 +1073,53 @@ function renderList() {
   $('#listCount').textContent = `共 ${arr.length} 条`;
 }
 
+/* ---------- 折叠箭头图标（V 形折线，展开时旋转 90°） ---------- */
+const chevron = open => `<svg viewBox="0 0 12 12" class="chev${open ? ' rot' : ''}">
+  <polyline points="4.5 2.5 8 6 4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.6"
+    stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ---------- 子任务折叠 ---------- */
+const expandedSub = new Set(); // 本会话内展开的父任务 id
+function toggleSub(id) {
+  expandedSub.has(id) ? expandedSub.delete(id) : expandedSub.add(id);
+  renderList();
+}
+function subRowsHTML(t) {
+  const subs = t.subtasks || [];
+  if (!expandedSub.has(t.id) || !subs.length) return '';
+  return subs.map(s => `
+      <div class="task-row subtask-row${s.done ? ' sub-done' : ''}">
+        <span class="sub-guide"></span>
+        <input type="checkbox" class="task-check" ${s.done ? 'checked' : ''}
+               title="勾选表示子任务已完成" onclick="event.stopPropagation();toggleSubDone(${t.id}, ${s.id}, this.checked)">
+        <span class="task-title ${s.done ? 'done' : ''}">${esc(s.title)}</span>
+        <button class="icon-btn sub-del" data-tip="删除子任务" onclick="event.stopPropagation();delSubtask(${t.id}, ${s.id})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+          </svg>
+        </button>
+      </div>`).join('');
+}
 function renderTaskRows(arr, sorted = false) {
   const list = sorted ? [...arr].sort(sortTasks) : arr;
   if (!list.length) return `<div class="empty">暂无任务</div>`;
-  return list.map(t => `
+  return list.map(t => {
+    const subs = t.subtasks || [];
+    const doneN = subs.filter(s => s.done).length;
+    const arrow = subs.length
+      ? `<span class="sub-arrow ${expandedSub.has(t.id) ? 'open' : ''}" title="展开/折叠子任务"
+           onclick="event.stopPropagation();toggleSub(${t.id})">${chevron(false)}</span>`
+      : '<span class="sub-arrow none"></span>';
+    const count = subs.length
+      ? `<span class="sub-count" title="子任务完成进度">${doneN}/${subs.length}</span>` : '';
+    return `
       <div class="task-row bg-${t.priority}" onclick="openDrawer(${t.id})">
+        ${arrow}
         <input type="checkbox" class="task-check" ${t.status === '已完成' ? 'checked' : ''}
                title="勾选表示已完成" onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
         <span class="status-dot st-${t.status}" title="${t.status}"></span>
         <span class="task-title ${t.status === '已完成' ? 'done' : ''}">${esc(t.title)}</span>
+        ${count}
         ${t.status !== '已完成' && t.dueDate && t.dueDate < nowDT ? '<span class="overdue-badge">逾期</span>' : ''}
         <span class="pri-badge pri-${t.priority}" title="重要程度：${t.priority}">${t.priority}</span>
         ${t.dueDate ? `<span class="task-meta ${t.status !== '已完成' && t.dueDate < nowDT ? 'overdue' : ''}">📅 ${fmtDue(t.dueDate)}</span>` : ''}
@@ -1035,7 +1138,19 @@ function renderTaskRows(arr, sorted = false) {
             </svg>
           </button>
         </div>
-      </div>`).join('');
+      </div>${subRowsHTML(t)}`;
+  }).join('');
+}
+/* ---------- Demo 子任务行快捷操作 ---------- */
+function toggleSubDone(taskId, subId, done) {
+  const t = tasks.find(x => x.id === taskId); if (!t) return;
+  const s = (t.subtasks || []).find(x => x.id === subId); if (!s) return;
+  s.done = done; renderAll();
+}
+function delSubtask(taskId, subId) {
+  const t = tasks.find(x => x.id === taskId); if (!t) return;
+  t.subtasks = (t.subtasks || []).filter(x => x.id !== subId);
+  renderAll(); toast('子任务已删除');
 }
 function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
 
@@ -1222,6 +1337,37 @@ function renderFormOptions(selTags, selCat) {
     CATEGORIES.map(c => `<option ${c === selCat ? 'selected' : ''}>${c}</option>`).join('');
   mselRender('f-tags', TAGS, selTags);
 }
+/* ---------- Demo 弹窗内子任务编辑 ---------- */
+let modalSubs = []; // 弹窗内子任务草稿
+function renderModalSubs() {
+  $('#f-subtasks').innerHTML = modalSubs.length ? modalSubs.map((s, i) => `
+    <div class="subtask-item${s.done ? ' done' : ''}">
+      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="modalToggleSub(${i}, this.checked)">
+      <input type="text" class="subtask-title" value="${escHtml(s.title)}"
+        onchange="modalRenameSub(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <button type="button" class="subtask-del" title="删除" onclick="modalRemoveSub(${i})">×</button>
+    </div>`).join('') : '';
+}
+function modalAddSubtask() {
+  const inp = $('#f-subtitle');
+  const title = inp.value.trim();
+  if (!title) return;
+  modalSubs.push({ title, done: false });
+  inp.value = '';
+  renderModalSubs();
+  inp.focus();
+}
+function modalToggleSub(i, done) { modalSubs[i].done = done; renderModalSubs(); }
+function modalRenameSub(i, title) {
+  const t = String(title || '').trim();
+  if (!t) { toast('子任务标题不能为空'); renderModalSubs(); return; }
+  modalSubs[i].title = t;
+}
+function modalRemoveSub(i) { modalSubs.splice(i, 1); renderModalSubs(); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target?.id === 'f-subtitle') { e.preventDefault(); modalAddSubtask(); }
+});
+
 function openModal(id = null, presetDate = null) {
   editingId = id;
   const t = id ? tasks.find(x => x.id === id) : null;
@@ -1233,6 +1379,8 @@ function openModal(id = null, presetDate = null) {
   $('#f-status').value = t ? t.status : '未开始';
   $('#f-progress').value = t ? t.progressNote || '' : '';
   $('#f-notes').value = t ? t.notes : '';
+  modalSubs = t ? (t.subtasks || []).map(s => ({ ...s })) : [];
+  renderModalSubs();
   $('#btnDelete').style.display = t ? '' : 'none';
   $('#modalMask').classList.add('show');
   if (!t) $('#f-title').focus();
@@ -1311,6 +1459,16 @@ function drawerViewHTML(t) {
       </div>
     </div>
     <div class="section">
+      <div class="sec-label">子任务 ${t.subtasks?.length ? `（${t.subtasks.filter(s => s.done).length}/${t.subtasks.length} 完成）` : ''}</div>
+      <div class="subtask-list">
+        ${t.subtasks?.length ? t.subtasks.map(s => `
+          <div class="subtask-item${s.done ? ' done' : ''}">
+            <input type="checkbox" ${s.done ? 'checked' : ''} onclick="event.stopPropagation();drawerSubToggle(${t.id}, ${s.id}, this.checked)">
+            <span class="subtask-text">${escHtml(s.title)}</span>
+          </div>`).join('') : ''}
+      </div>
+    </div>
+    <div class="section">
       <div class="sec-label">任务进展</div>
       <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
     </div>
@@ -1320,11 +1478,60 @@ function drawerViewHTML(t) {
     </div>`;
 }
 
+/* ---------- Demo 抽屉内子任务快捷操作 ---------- */
+function drawerSubToggle(taskId, subId, done) {
+  const t = tasks.find(x => x.id === taskId); if (!t) return;
+  const s = t.subtasks.find(x => x.id === subId); if (!s) return;
+  s.done = done; renderDrawer(); renderAll();
+}
+/* 查看态不提供子任务删除（删除须进编辑态操作） */
+
+/* ---------- Demo 抽屉编辑态：子任务编辑（草稿随保存一并提交） ---------- */
+let editSubs = []; // 进入编辑态时从任务载入
+function drawerEditSubsRender() {
+  const el = $('#e-subtasks');
+  if (!el) return;
+  el.innerHTML = editSubs.length ? editSubs.map((s, i) => `
+    <div class="subtask-item${s.done ? ' done' : ''}">
+      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="drawerEditSubToggle(${i}, this.checked)">
+      <input type="text" class="subtask-title" value="${escHtml(s.title)}"
+        onchange="drawerEditSubRename(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <button type="button" class="subtask-del" title="删除" onclick="drawerEditSubRemove(${i})">×</button>
+    </div>`).join('') : '';
+}
+function drawerEditSubAdd() {
+  const inp = $('#e-subtitle');
+  const title = inp.value.trim();
+  if (!title) return;
+  editSubs.push({ title, done: false });
+  inp.value = '';
+  drawerEditSubsRender();
+  inp.focus();
+}
+function drawerEditSubToggle(i, done) { editSubs[i].done = done; drawerEditSubsRender(); }
+function drawerEditSubRename(i, title) {
+  const t = String(title || '').trim();
+  if (!t) { toast('子任务标题不能为空'); drawerEditSubsRender(); return; }
+  editSubs[i].title = t;
+}
+function drawerEditSubRemove(i) { editSubs.splice(i, 1); drawerEditSubsRender(); }
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target?.id === 'e-subtitle') { e.preventDefault(); drawerEditSubAdd(); }
+});
+
 function drawerEditHTML(t) {
   return `
     <div class="form-row">
       <label>任务标题 *</label>
       <input type="text" id="e-title" maxlength="100" value="${escHtml(t.title)}">
+    </div>
+    <div class="form-row">
+      <label>子任务</label>
+      <div id="e-subtasks" class="subtask-list"></div>
+      <div class="subtask-add">
+        <input type="text" id="e-subtitle" maxlength="100" placeholder="添加子任务，回车确认">
+        <button type="button" class="subtask-add-btn" title="添加" onclick="drawerEditSubAdd()">＋</button>
+      </div>
     </div>
     <div class="form-3col">
       <div class="form-row">
@@ -1359,7 +1566,7 @@ function drawerEditHTML(t) {
     </div>
     <div class="form-row">
       <label>任务进展</label>
-      <textarea id="e-progress" placeholder="记录每天的进展，如：&#10;11-25 完成数据整理&#10;11-26 联调接口，待测试&#10;提示：Ctrl+; 快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
+      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
     </div>
     <div class="form-row">
       <label>备注</label>
@@ -1379,11 +1586,20 @@ function renderDrawer() {
   const t = tasks.find(x => x.id === drawerTaskId);
   if (!t) { closeDrawer(); return; }
   $('#d-body').innerHTML = drawerMode === 'view' ? drawerViewHTML(t) : drawerEditHTML(t);
-  if (drawerMode === 'edit') mselRender('e-tags', TAGS, t.tags);
+  if (drawerMode === 'edit') {
+    mselRender('e-tags', TAGS, t.tags);
+    drawerEditSubsRender();
+  }
   $('#d-action').textContent = drawerMode === 'view' ? '编辑' : '保存';
 }
 function drawerAction() {
-  if (drawerMode === 'view') { drawerMode = 'edit'; renderDrawer(); return; }
+  if (drawerMode === 'view') {
+    drawerMode = 'edit';
+    const t0 = tasks.find(x => x.id === drawerTaskId);
+    editSubs = t0 ? (t0.subtasks || []).map(s => ({ ...s })) : [];
+    renderDrawer();
+    return;
+  }
   const title = $('#e-title').value.trim();
   if (!title) { toast('请填写任务标题'); $('#e-title').focus(); return; }
   const t = tasks.find(x => x.id === drawerTaskId);
@@ -1397,9 +1613,12 @@ function drawerAction() {
     tags: mselValues('e-tags'),
     progressNote: $('#e-progress').value,
     notes: $('#e-notes').value,
+    subtasks: editSubs,
   });
   t.completedAt = !wasDone && status === '已完成' ? `${fmtDate(today)} ${pad(now.getHours())}:${pad(now.getMinutes())}`
                 : status !== '已完成' ? null : t.completedAt;
+  /* 主任务状态改为已完成 → 子任务自动全部同步为完成 */
+  if (status === '已完成' && !wasDone) (t.subtasks || []).forEach(s => { s.done = true; });
   drawerMode = 'view';
   renderDrawer(); renderAll();
   toast('任务已保存');
@@ -1427,7 +1646,11 @@ function saveTask() {
     status,
     progressNote: $('#f-progress').value,
     notes: $('#f-notes').value,
+    subtasks: modalSubs.map((s, i) => ({ id: s.id ?? Date.now() + i, ...s })),
   };
+  /* 主任务状态改为已完成 → 子任务自动全部同步为完成 */
+  const prevDone = editingId ? tasks.find(x => x.id === editingId)?.status === '已完成' : false;
+  if (status === '已完成' && !prevDone) data.subtasks.forEach(s => { s.done = true; });
   if (editingId) {
     const t = tasks.find(x => x.id === editingId);
     const wasDone = t.status === '已完成';
@@ -1448,6 +1671,7 @@ function toggleDone(id, checked) {
   if (checked) {
     t.status = '已完成';
     t.completedAt = `${fmtDate(today)} ${pad(today.getHours())}:${pad(today.getMinutes())}`;
+    (t.subtasks || []).forEach(s => { s.done = true; }); // 勾选完成主任务 → 子任务全部同步完成
     toast(`「${t.title}」已完成`);
   } else {
     t.status = '未开始';

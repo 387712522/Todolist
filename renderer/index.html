@@ -12,13 +12,13 @@
   <div class="tb-title"><span class="tb-logo">T</span>Todo 清单</div>
   <div class="tb-controls">
     <button class="tb-btn" title="最小化" onclick="window.todoAPI.window.minimize()">
-      <svg viewBox="0 0 12 12"><line x1="2" y1="6" x2="10" y2="6" stroke="currentColor" stroke-width="1.2"/></svg>
+      <svg viewBox="0 0 12 12"><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
     <button class="tb-btn" title="最大化/还原" onclick="window.todoAPI.window.maximize()">
-      <svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+      <svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
     <button class="tb-btn tb-close" title="关闭" onclick="window.todoAPI.window.close()">
-      <svg viewBox="0 0 12 12"><line x1="2.5" y1="2.5" x2="9.5" y2="9.5" stroke="currentColor" stroke-width="1.2"/><line x1="9.5" y1="2.5" x2="2.5" y2="9.5" stroke="currentColor" stroke-width="1.2"/></svg>
+      <svg viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.3"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
   </div>
 </div>
@@ -171,6 +171,14 @@
       <label>任务标题 *</label>
       <input type="text" id="f-title" maxlength="100" placeholder="请输入任务标题">
     </div>
+    <div class="form-row">
+      <label>子任务</label>
+      <div id="f-subtasks" class="subtask-list"></div>
+      <div class="subtask-add">
+        <input type="text" id="f-subtitle" maxlength="100" placeholder="添加子任务，回车确认">
+        <button type="button" class="subtask-add-btn" onclick="modalAddSubtask()">＋</button>
+      </div>
+    </div>
     <div class="form-3col">
       <div class="form-row">
         <label>重要程度</label>
@@ -210,7 +218,7 @@
     </div>
     <div class="form-row">
       <label>任务进展</label>
-      <textarea id="f-progress" placeholder="记录每天的进展，如：&#10;11-25 完成数据整理&#10;11-26 联调接口，待测试&#10;提示：Ctrl+; 快速插入当天日期"></textarea>
+      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
     </div>
     <div class="form-row">
       <label>备注</label>

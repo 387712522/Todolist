@@ -21,6 +21,10 @@ function register(db, dialog) {
     'categories:create': (e, name) => db.createCategory(name),
     'categories:delete': (e, id) => db.deleteCategory(id),
 
+    'subtasks:add': (e, taskId, title) => db.addSubtask(taskId, title),
+    'subtasks:setDone': (e, id, done) => db.setSubtaskDone(id, done),
+    'subtasks:delete': (e, id) => db.deleteSubtask(id),
+
     'stats:overview': () => db.statsOverview(),
     'stats:daily': (e, days) => db.statsDaily(days),
 

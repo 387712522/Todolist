@@ -1,11 +1,39 @@
 /* ============ 新增 / 编辑任务弹窗 ============ */
 let editingId = null;
+let modalSubs = []; // 弹窗内子任务草稿 [{id?, title, done}]
 
 function renderFormOptions(selTags, selCat) {
   $('#f-category').innerHTML = `<option value="" ${!selCat ? 'selected' : ''}>（无）</option>` +
     catNames().map(c => `<option ${c === selCat ? 'selected' : ''}>${escHtml(c)}</option>`).join('');
   mselRender('f-tags', tagNames(), selTags);
 }
+
+/* ---------- 弹窗内子任务编辑 ---------- */
+function renderModalSubs() {
+  $('#f-subtasks').innerHTML = modalSubs.length ? modalSubs.map((s, i) => `
+    <div class="subtask-item${s.done ? ' done' : ''}">
+      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="modalToggleSub(${i}, this.checked)">
+      <input type="text" class="subtask-title" value="${escHtml(s.title)}"
+        onchange="modalRenameSub(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      <button type="button" class="subtask-del" title="删除" onclick="modalRemoveSub(${i})">×</button>
+    </div>`).join('') : '';
+}
+function modalAddSubtask() {
+  const inp = $('#f-subtitle');
+  const title = inp.value.trim();
+  if (!title) return;
+  modalSubs.push({ title, done: false });
+  inp.value = '';
+  renderModalSubs();
+  inp.focus();
+}
+function modalToggleSub(i, done) { modalSubs[i].done = done; renderModalSubs(); }
+function modalRenameSub(i, title) {
+  const t = String(title || '').trim();
+  if (!t) { toast('子任务标题不能为空'); renderModalSubs(); return; }
+  modalSubs[i].title = t;
+}
+function modalRemoveSub(i) { modalSubs.splice(i, 1); renderModalSubs(); }
 
 function openModal(id = null, presetDate = null) {
   editingId = id;
@@ -18,6 +46,8 @@ function openModal(id = null, presetDate = null) {
   $('#f-status').value = t ? t.status : '未开始';
   $('#f-progress').value = t ? t.progressNote || '' : '';
   $('#f-notes').value = t ? t.notes : '';
+  modalSubs = t ? (t.subtasks || []).map(s => ({ ...s })) : [];
+  renderModalSubs();
   $('#btnDelete').style.display = t ? '' : 'none';
   $('#modalMask').classList.add('show');
   if (!t) $('#f-title').focus();
@@ -35,6 +65,7 @@ function modalData() {
     status: $('#f-status').value,
     progressNote: $('#f-progress').value,
     notes: $('#f-notes').value,
+    subtasks: modalSubs,
   };
 }
 async function saveTask() {
@@ -59,5 +90,8 @@ async function deleteTask() {
 }
 
 function bindModal() {
-  /* 遮罩点击不关闭弹窗（仅取消/保存/× 关闭） */
+  /* 子任务输入框回车即添加 */
+  $('#f-subtitle').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); modalAddSubtask(); }
+  });
 }

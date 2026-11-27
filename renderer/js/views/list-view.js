@@ -49,27 +49,64 @@ function renderMenu() {
     ${stBtn('已完成', '已完成', cntStatus('已完成'))}
     ${stBtn('全部', '全部', state.tasks.length)}
     <div class="menu-title toggle" style="margin-top:10px;" onclick="toggleMenu('tags')">
-      <span class="arrow">${menuOpen.tags ? '▾' : '▸'}</span><span>标签</span>
+      <span class="arrow">${chevron(menuOpen.tags)}</span><span>标签</span>
       <button class="add-btn" title="新建标签" onclick="event.stopPropagation();createTag()">＋</button></div>
     ${menuOpen.tags ? state.tags.map(t => subBtn('tag:' + t.name, t.name, cntTag(t.name), t.id, 'deleteTag')).join('') : ''}
     <div class="menu-title toggle" style="margin-top:10px;" onclick="toggleMenu('cats')">
-      <span class="arrow">${menuOpen.cats ? '▾' : '▸'}</span><span>分类</span>
+      <span class="arrow">${chevron(menuOpen.cats)}</span><span>分类</span>
       <button class="add-btn" title="新建分类" onclick="event.stopPropagation();createCategory()">＋</button></div>
     ${menuOpen.cats ? state.categories.map(c => subBtn('cat:' + c.name, c.name, cntCat(c.name), c.id, 'deleteCategory')).join('') : ''}
     <div class="menu-title" style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">回收站</div>
     ${stBtn('回收站', '回收站', state.deletedTasks.length)}`;
 }
 
-/* ---------- 任务行渲染 ---------- */
+/* ---------- 折叠箭头图标（V 形折线，展开时旋转 90°） ---------- */
+const chevron = open => `<svg viewBox="0 0 12 12" class="chev${open ? ' rot' : ''}">
+  <polyline points="4.5 2.5 8 6 4.5 9.5" fill="none" stroke="currentColor" stroke-width="1.6"
+    stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* ---------- 任务行渲染（含子任务折叠） ---------- */
+const expandedSub = new Set(); // 本会话内展开的父任务 id
+function toggleSub(id) {
+  expandedSub.has(id) ? expandedSub.delete(id) : expandedSub.add(id);
+  renderList();
+}
+function subRowsHTML(t) {
+  const subs = t.subtasks || [];
+  if (!expandedSub.has(t.id) || !subs.length) return '';
+  return subs.map(s => `
+      <div class="task-row subtask-row${s.done ? ' sub-done' : ''}">
+        <span class="sub-guide"></span>
+        <input type="checkbox" class="task-check" ${s.done ? 'checked' : ''}
+               title="勾选表示子任务已完成" onclick="event.stopPropagation();toggleSubDone(${t.id}, ${s.id}, this.checked)">
+        <span class="task-title ${s.done ? 'done' : ''}">${escHtml(s.title)}</span>
+        <button class="icon-btn sub-del" data-tip="删除子任务" onclick="event.stopPropagation();delSubtask(${t.id}, ${s.id})">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
+          </svg>
+        </button>
+      </div>`).join('');
+}
 function renderTaskRows(arr, sorted = false) {
   const list = sorted ? [...arr].sort(sortTasks) : arr;
   if (!list.length) return `<div class="empty">暂无任务</div>`;
-  return list.map(t => `
+  return list.map(t => {
+    const subs = t.subtasks || [];
+    const doneN = subs.filter(s => s.done).length;
+    const arrow = subs.length
+      ? `<span class="sub-arrow ${expandedSub.has(t.id) ? 'open' : ''}" title="展开/折叠子任务"
+           onclick="event.stopPropagation();toggleSub(${t.id})">${chevron(false)}</span>`
+      : '<span class="sub-arrow none"></span>';
+    const count = subs.length
+      ? `<span class="sub-count" title="子任务完成进度">${doneN}/${subs.length}</span>` : '';
+    return `
       <div class="task-row bg-${t.priority}" onclick="openDrawer(${t.id})">
+        ${arrow}
         <input type="checkbox" class="task-check" ${t.status === '已完成' ? 'checked' : ''}
                title="勾选表示已完成" onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
         <span class="status-dot st-${t.status}" title="${t.status}"></span>
         <span class="task-title ${t.status === '已完成' ? 'done' : ''}">${escHtml(t.title)}</span>
+        ${count}
         ${t.status !== '已完成' && t.dueDate && t.dueDate < nowStr() ? '<span class="overdue-badge">逾期</span>' : ''}
         <span class="pri-badge pri-${t.priority}" title="重要程度：${t.priority}">${t.priority}</span>
         ${t.dueDate ? `<span class="task-meta ${t.status !== '已完成' && t.dueDate < nowStr() ? 'overdue' : ''}">📅 ${fmtDue(t.dueDate)}</span>` : ''}
@@ -88,7 +125,18 @@ function renderTaskRows(arr, sorted = false) {
             </svg>
           </button>
         </div>
-      </div>`).join('');
+      </div>${subRowsHTML(t)}`;
+  }).join('');
+}
+
+/* ---------- 子任务行快捷操作 ---------- */
+async function toggleSubDone(taskId, subId, done) {
+  try { await window.todoAPI.subtasks.setDone(subId, done); await afterWrite(); }
+  catch (err) { toast(err.message); }
+}
+async function delSubtask(taskId, subId) {
+  try { await window.todoAPI.subtasks.delete(subId); await afterWrite(); toast('子任务已删除'); }
+  catch (err) { toast(err.message); }
 }
 
 async function renderList() {

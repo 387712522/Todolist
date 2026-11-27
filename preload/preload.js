@@ -29,6 +29,11 @@ contextBridge.exposeInMainWorld('todoAPI', {
     create: name => call('categories:create', name),
     delete: id => call('categories:delete', id),
   },
+  subtasks: {
+    add: (taskId, title) => call('subtasks:add', taskId, title),
+    setDone: (id, done) => call('subtasks:setDone', id, done),
+    delete: id => call('subtasks:delete', id),
+  },
   stats: {
     overview: () => call('stats:overview'),
     daily: days => call('stats:daily', days),
