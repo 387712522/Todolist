@@ -1,4 +1,35 @@
 /* ============ 数据管理：JSON / Excel 导入导出 ============ */
+
+/* ---------- 版本记录（发布迭代说明，新版本在数组头部追加） ---------- */
+const APP_VERSIONS = [
+  {
+    v: 'V1.0.0', date: '2026-11-27', notes: [
+      '首个正式发布版本',
+      '任务管理：列表 / 四象限 / 日历 / 统计四视图',
+      '标签与分类管理、回收站',
+      '子任务：弹窗/抽屉编辑、列表折叠展开、主任务完成自动同步',
+      'JSON / Excel 备份与导入导出（含子任务）',
+      '自定义标题栏与窗口记忆',
+    ],
+  },
+];
+function showVersionInfo() {
+  $('#verList').innerHTML = APP_VERSIONS.map(ver => `
+    <div class="ver-item">
+      <div class="ver-head"><span class="ver-badge">${ver.v}</span><span class="ver-date">${ver.date}</span></div>
+      <ul>${ver.notes.map(n => `<li>${n}</li>`).join('')}</ul>
+    </div>`).join('');
+  $('#verMask').classList.add('show');
+}
+function closeVersionInfo() { $('#verMask').classList.remove('show'); }
+/* 启动时用主进程实际版本号刷新标题栏徽标 */
+(async () => {
+  try {
+    const v = await window.todoAPI.app.version();
+    $('#tbVersion').textContent = `V${v}`;
+  } catch { /* 保持静态默认值 */ }
+})();
+
 const settings = {
   async exportExcel() {
     try {

@@ -1,0 +1,60 @@
+﻿; =====================================================================
+; TodoList 自定义 NSIS 安装脚本
+; 安装时向用户提供"数据选项"自定义页面（位于选择安装路径之后、开始安装之前）：
+;   - 保留原有任务数据（推荐，升级 / 重装场景）
+;   - 清空原有任务数据（写入标记文件 reset-data.flag，应用首次启动时据此清空数据库）
+; 说明：任务数据库位于 <安装目录>\data\todo.db；安装程序本身不会覆盖 data 目录，
+;       "清空"通过标记文件交给应用在下次启动时执行（应用启动后删除标记文件）。
+; 注意：本文件在 MUI2 头文件之前被引入，页面函数必须放在 customHeader 宏内
+;       （该宏在模板中于 MUI2 之后展开），否则 MUI_HEADER_TEXT 等宏不可用。
+; =====================================================================
+
+!macro customHeader
+  !include "nsDialogs.nsh"
+  !ifndef BUILD_UNINSTALLER
+  Var dlgKeepData
+  Var dlgClearData
+  Var ClearDataChoice
+
+  Function TodoDataChoicePageCreate
+    !insertmacro MUI_HEADER_TEXT "数据选项" "请选择如何处理计算机上已有的任务数据"
+    nsDialogs::Create 1018
+    Pop $0
+    ${If} $0 == error
+      Abort
+    ${EndIf}
+
+    ${NSD_CreateLabel} 0 2u 100% 12u "检测到可能存在旧版本的任务数据（位于安装目录 data 文件夹），请选择本次安装的处理方式："
+    Pop $0
+
+    ${NSD_CreateRadioButton} 16 20u 100% 10u "保留原有任务数据（推荐，适用于升级 / 重装）"
+    Pop $dlgKeepData
+
+    ${NSD_CreateRadioButton} 16 34u 100% 10u "清空原有任务数据（删除现有任务数据库，全新开始）"
+    Pop $dlgClearData
+
+    ${NSD_SetState} $dlgKeepData ${BST_CHECKED}
+
+    nsDialogs::Show
+  FunctionEnd
+
+  Function TodoDataChoicePageLeave
+    ${NSD_GetState} $dlgClearData $ClearDataChoice
+  FunctionEnd
+  !endif ; BUILD_UNINSTALLER
+!macroend
+
+; 自定义页面：在选择安装路径之后、开始安装之前展示
+!macro customPageAfterChangeDir
+  Page custom TodoDataChoicePageCreate TodoDataChoicePageLeave
+!macroend
+
+; 安装阶段：用户选择"清空"时，在数据目录写入重置标记
+!macro customInstall
+  ${If} $ClearDataChoice == ${BST_CHECKED}
+    CreateDirectory "$INSTDIR\data"
+    FileOpen $0 "$INSTDIR\data\reset-data.flag" w
+    FileWrite $0 "reset"
+    FileClose $0
+  ${EndIf}
+!macroend

@@ -61,6 +61,7 @@
   }
   .logo { font-size: 16px; font-weight: 600; white-space: nowrap; }
   .logo span { color: var(--accent); }
+  .logo .logo-ver { font-size: 10.5px; font-weight: 600; background: var(--accent-bg); border-radius: 8px; padding: 1px 7px; margin-left: 6px; }
   .header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   .search {
     width: 200px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius);
@@ -73,9 +74,10 @@
   }
   .btn-primary:hover { background: #3157c4; }
 
-  main { flex: 1; overflow: auto; padding: 20px; }
+  main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; min-height: 0; }
   .view { display: none; }
   .view.active { display: block; }
+  #view-quad.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
   /* ===== 列表视图 ===== */
   /* ===== 列表视图（竖列菜单） ===== */
@@ -278,7 +280,7 @@
   .empty { text-align: center; color: var(--text-2); padding: 48px 0; }
 
   /* ===== 四象限 ===== */
-  .quad-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; height: calc(100vh - 96px); }
+  .quad-grid { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
   .quad {
     background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 14px 16px; overflow: auto; border-top: 3px solid var(--qc);
@@ -567,7 +569,7 @@
 
 <div class="page">
 <header>
-  <div class="logo">Todo <span>清单</span></div>
+  <div class="logo">Todo <span>清单</span><span class="logo-ver" title="当前版本">V1.0.0</span></div>
   <div class="header-actions">
     <input class="search" id="searchBox" placeholder="搜索标题 / 备注…">
     <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>

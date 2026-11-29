@@ -24,6 +24,25 @@ function resolveDataDir() {
 }
 const DATA_DIR = resolveDataDir();
 
+/* 安装器"清空原有任务数据"选项处理：
+   安装时若用户选择清空，NSIS 会在数据目录写入 reset-data.flag 标记文件；
+   应用启动时检测到标记则删除数据库文件（等效清空所有任务数据），随后移除标记 */
+function consumeResetFlag() {
+  const exeDataDir = path.join(path.dirname(app.getPath('exe')), 'data');
+  const flags = [...new Set([
+    path.join(DATA_DIR, 'reset-data.flag'),
+    path.join(exeDataDir, 'reset-data.flag'),
+  ])];
+  for (const flag of flags) {
+    if (!fs.existsSync(flag)) continue;
+    for (const name of ['todo.db', 'todo.db-wal', 'todo.db-shm']) {
+      try { fs.unlinkSync(path.join(DATA_DIR, name)); } catch { /* 文件不存在则忽略 */ }
+    }
+    try { fs.unlinkSync(flag); } catch { /* 忽略 */ }
+    break;
+  }
+}
+
 function loadWindowState() {
   try {
     const file = path.join(DATA_DIR, 'window-state.json');
@@ -65,6 +84,7 @@ ipcMain.on('win:close', () => win && win.close());
 
 app.whenReady().then(() => {
   try {
+    consumeResetFlag();
     db.init(path.join(DATA_DIR, 'todo.db'));
     ipc.register(db, dialog);
     createWindow();

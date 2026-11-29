@@ -9,7 +9,7 @@
 
 <!-- 自定义标题栏：品牌 + 窗口控制，可拖拽移动窗口、双击最大化 -->
 <div class="titlebar">
-  <div class="tb-title"><span class="tb-logo">T</span>Todo 清单</div>
+  <div class="tb-title"><span class="tb-logo">T</span>Todo 清单<span class="tb-version" id="tbVersion" title="点击查看版本记录" onclick="showVersionInfo()">V1.0.0</span></div>
   <div class="tb-controls">
     <button class="tb-btn" title="最小化" onclick="window.todoAPI.window.minimize()">
       <svg viewBox="0 0 12 12"><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
@@ -260,6 +260,17 @@
       <button class="btn-ghost" id="miniCancel">取消</button>
       <button class="btn-primary" id="miniOk">确定</button>
     </div>
+  </div>
+</div>
+
+<!-- 版本记录弹窗 -->
+<div class="modal-mask" id="verMask" style="z-index:150" onclick="if(event.target===this)closeVersionInfo()">
+  <div class="modal" style="width:420px">
+    <div class="modal-head">
+      <h2>版本记录</h2>
+      <button class="modal-close" title="关闭" onclick="closeVersionInfo()">×</button>
+    </div>
+    <div id="verList" class="ver-list"></div>
   </div>
 </div>
 

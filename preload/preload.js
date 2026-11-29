@@ -7,6 +7,9 @@ async function call(channel, ...args) {
 }
 
 contextBridge.exposeInMainWorld('todoAPI', {
+  app: {
+    version: () => call('app:version'),
+  },
   tasks: {
     list: opts => call('tasks:list', opts),
     listTrash: () => call('tasks:listTrash'),

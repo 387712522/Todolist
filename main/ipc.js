@@ -1,8 +1,10 @@
 const excel = require('./excel');
 const path = require('path');
+const { app } = require('electron');
 
 function register(db, dialog) {
   const handlers = {
+    'app:version': () => app.getVersion(),
     'tasks:list': (e, opts) => db.listTasks(opts),
     'tasks:listTrash': () => db.listTasks({ trash: true }),
     'tasks:create': (e, data) => db.createTask(data),
