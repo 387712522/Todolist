@@ -21,7 +21,7 @@ function renderCal() {
     const list = (byDate[key] || []).sort(sortTasks);
     html += `<div class="cal-cell ${inMonth ? '' : 'dim'} ${!isToday && isWeekend ? 'weekend' : ''} ${isToday ? 'today' : ''}"
               onclick="openModal(null, '${key}T09:00')">
-      <div class="d">${d.getDate()}</div>
+      <div class="d">${d.getDate()}<span class="lunar ${lunarLabel(d).cls}">${lunarLabel(d).text}</span></div>
       <div class="cal-tasks">
         ${list.slice(0, CAL_SHOW_MAX).map(t => `
           <div class="cal-task ${t.status === '已完成' ? 'done' : ''}" onclick="event.stopPropagation();openModal(${t.id})">

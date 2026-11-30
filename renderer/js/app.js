@@ -62,13 +62,21 @@ function drawerViewHTML(t) {
         <div class="sec-value" style="line-height:30px">${t.dueDate || '无截止日期'}</div>
       </div>
       <div class="meta-item">
+        ${t.status === '已完成' ? `
+        <span class="meta-icon" data-tip="完成时间">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <polyline points="8.5 12.5 11 15 15.5 9.5"/>
+          </svg>
+        </span>
+        <div class="sec-value" style="line-height:30px">${t.completedAt || '—'}</div>` : `
         <span class="meta-icon" data-tip="剩余时间">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"/>
             <polyline points="12 7 12 12 15.5 14"/>
           </svg>
         </span>
-        <div class="${r.cls}" style="line-height:30px">${r.text}</div>
+        <div class="${r.cls}" style="line-height:30px">${r.text}</div>`}
       </div>
       <div class="meta-item">
         <span class="meta-icon" data-tip="创建时间">
