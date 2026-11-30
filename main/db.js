@@ -156,17 +156,21 @@ function setTaskTags(taskId, tagNames) {
 }
 
 /* ---------- 子任务 ---------- */
-/* 整体替换某任务的子任务（新增/编辑弹窗保存、JSON 导入用） */
+/* 每个任务的子任务数量上限 */
+const MAX_SUBTASKS = 50;
+/* 整体替换某任务的子任务（新增/编辑弹窗保存、JSON/Excel 导入用），超出上限的部分截断 */
 function setSubtasks(taskId, list) {
   _db.prepare('DELETE FROM subtasks WHERE task_id = ?').run(taskId);
   const ins = _db.prepare('INSERT INTO subtasks (task_id, title, done, sort) VALUES (?, ?, ?, ?)');
-  (list || []).forEach((s, i) => {
+  (list || []).slice(0, MAX_SUBTASKS).forEach((s, i) => {
     if (s && s.title && String(s.title).trim()) ins.run(taskId, String(s.title).trim(), s.done ? 1 : 0, i);
   });
 }
 function addSubtask(taskId, title) {
   const t = String(title || '').trim();
   if (!t) throw new Error('子任务标题不能为空');
+  const count = _db.prepare('SELECT COUNT(*) c FROM subtasks WHERE task_id = ?').get(taskId).c;
+  if (count >= MAX_SUBTASKS) throw new Error(`子任务最多 ${MAX_SUBTASKS} 条`);
   const sort = (_db.prepare('SELECT COALESCE(MAX(sort), -1) m FROM subtasks WHERE task_id = ?').get(taskId).m) + 1;
   const info = _db.prepare('INSERT INTO subtasks (task_id, title, done, sort) VALUES (?, ?, 0, ?)').run(taskId, t, sort);
   return { id: info.lastInsertRowid, title: t, done: false };

@@ -95,12 +95,12 @@ function drawerViewHTML(t) {
       </div>
     </div>
     <div class="section">
-      <div class="sec-label">任务进展</div>
-      <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
-    </div>
-    <div class="section">
       <div class="sec-label">备注</div>
       <div class="sec-value">${escHtml(t.notes) || '无'}</div>
+    </div>
+    <div class="section">
+      <div class="sec-label">任务进展</div>
+      <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
     </div>`;
 }
 
@@ -129,7 +129,7 @@ function drawerEditHTML(t) {
         <div class="due-wrap">
           <input type="text" id="e-due" value="${toTextDT(t.dueDate)}" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
           <span class="due-ico">📅</span>
-          <input type="datetime-local" class="due-pick" title="点选日期时间" onchange="duePicked(this)">
+          <input type="datetime-local" class="due-pick" title="点选日期时间" onclick="duePickSync(this)" onchange="duePicked(this)">
         </div>
       </div>
       <div class="form-row">
@@ -150,12 +150,12 @@ function drawerEditHTML(t) {
       </div>
     </div>
     <div class="form-row">
-      <label>任务进展</label>
-      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
-    </div>
-    <div class="form-row">
       <label>备注</label>
       <textarea id="e-notes">${escHtml(t.notes || '')}</textarea>
+    </div>
+    <div class="form-row">
+      <label>任务进展</label>
+      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
     </div>`;
 }
 
@@ -195,6 +195,7 @@ function drawerEditSubAdd() {
   const inp = $('#e-subtitle');
   const title = inp.value.trim();
   if (!title) return;
+  if (editSubs.length >= 50) { toast('子任务最多 50 条'); return; }
   editSubs.push({ title, done: false });
   inp.value = '';
   drawerEditSubsRender();

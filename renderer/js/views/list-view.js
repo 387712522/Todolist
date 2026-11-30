@@ -5,6 +5,13 @@ let sortField = '';
 let sortAsc = true;
 let priFilter = ''; // '' = 全部；'急'/'高'/'中'/'低' = 单选筛选
 const PRI_RANK = { '急': 0, '高': 1, '中': 2, '低': 3 };
+/* 搜索匹配：任务标题 + 子任务标题 + 备注 + 进展记录（不区分大小写） */
+function matchTask(t, kw) {
+  if (!kw) return true;
+  const hay = [t.title, t.notes, t.progressNote, ...(t.subtasks || []).map(s => s.title)]
+    .join(' ').toLowerCase();
+  return hay.includes(kw);
+}
 
 function sortTasks(a, b) {
   const p = PRI_RANK[a.priority] - PRI_RANK[b.priority];
@@ -148,7 +155,7 @@ async function renderList() {
   if (currentStatus.startsWith('tag:')) {
     const g = currentStatus.slice(4);
     let arr = state.tasks.filter(t => t.tags.includes(g));
-    if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+    if (kw) arr = arr.filter(t => matchTask(t, kw));
     $('#listCount').textContent = `标签「${g}」 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = renderTaskRows(arr, true);
     return;
@@ -156,7 +163,7 @@ async function renderList() {
   if (currentStatus.startsWith('cat:')) {
     const c = currentStatus.slice(4);
     let arr = state.tasks.filter(t => t.category === c);
-    if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+    if (kw) arr = arr.filter(t => matchTask(t, kw));
     $('#listCount').textContent = `分类「${c}」 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = renderTaskRows(arr, true);
     return;
@@ -165,7 +172,7 @@ async function renderList() {
 
   if (currentStatus === '回收站') {
     let arr = state.deletedTasks;
-    if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+    if (kw) arr = arr.filter(t => matchTask(t, kw));
     arr = [...arr].sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
     $('#listCount').textContent = `回收站 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = arr.length ? arr.map(t => `
@@ -187,7 +194,7 @@ async function renderList() {
   // 待完成清单包含「未开始 + 进行中」；进行中/已完成/全部按各自状态过滤
   const stList = currentStatus === '未开始' ? ['未开始', '进行中'] : [currentStatus];
   let arr = state.tasks.filter(t => currentStatus === '全部' || stList.includes(t.status));
-  if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+  if (kw) arr = arr.filter(t => matchTask(t, kw));
   if (priFilter) arr = arr.filter(t => t.priority === priFilter);
   const groups = currentStatus === '全部' ? ['未开始', '进行中', '已完成'] : stList;
   let html = '';

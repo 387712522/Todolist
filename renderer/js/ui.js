@@ -42,6 +42,12 @@ function duePicked(picker) {
   picker.parentElement.querySelector('input[type=text]').value =
     picker.value ? picker.value.replace('T', ' ').replace(/-/g, '/') : '';
 }
+/* 点击隐藏日期选择器前，把文本框当前值（年/月/日 时:分）同步为选择器初始值，避免弹出的面板从空白/当前时间开始 */
+function duePickSync(picker) {
+  const m = String(picker.parentElement.querySelector('input[type=text]').value || '').trim()
+    .match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[ T](\d{1,2}):(\d{1,2})/);
+  picker.value = m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${pad(m[5])}` : '';
+}
 /* 任务行日期显示格式：年/月/日 时:分（如 2026/11/30 23:59） */
 const fmtDue = v => {
   if (!v) return '';

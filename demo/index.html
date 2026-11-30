@@ -420,9 +420,11 @@
   }
   .modal-mask.show { display: flex; }
   .modal {
-    background: var(--bg); border-radius: 12px; width: 520px; max-height: 86vh;
+    background: var(--bg); border-radius: 12px; width: 640px; max-height: 90vh;
     overflow: auto; padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
   }
+  /* 任务弹窗（新增/编辑）支持拖拽右下角调整大小 */
+  #modalMask .modal { resize: both; min-width: 480px; max-width: 900px; }
   .modal { position: relative; }
   .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
   .modal-head h2 { font-size: 16px; margin-bottom: 0; }
@@ -571,7 +573,7 @@
 <header>
   <div class="logo">Todo <span>清单</span><span class="logo-ver" title="当前版本">V1.0.0</span></div>
   <div class="header-actions">
-    <input class="search" id="searchBox" placeholder="搜索标题 / 备注…">
+    <input class="search" id="searchBox" placeholder="搜索标题 / 子任务 / 备注 / 进展…">
     <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>
   </div>
 </header>
@@ -693,7 +695,7 @@
         <div class="due-wrap">
           <input type="text" id="f-due" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
           <span class="due-ico">📅</span>
-          <input type="datetime-local" class="due-pick" title="点选日期时间" onchange="duePicked(this)">
+          <input type="datetime-local" class="due-pick" title="点选日期时间" onclick="duePickSync(this)" onchange="duePicked(this)">
         </div>
       </div>
       <div class="form-row">
@@ -716,12 +718,12 @@
       </div>
     </div>
     <div class="form-row">
-      <label>任务进展</label>
-      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
-    </div>
-    <div class="form-row">
       <label>备注</label>
       <textarea id="f-notes" placeholder="补充说明…"></textarea>
+    </div>
+    <div class="form-row">
+      <label>任务进展</label>
+      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
     </div>
     <div class="modal-foot">
       <button class="btn-danger" id="btnDelete" style="display:none" onclick="deleteTask()">删除</button>
@@ -1012,6 +1014,13 @@ document.querySelectorAll('.tb-chip').forEach(chip => {
   });
 });
 
+/* 搜索匹配：任务标题 + 子任务标题 + 备注 + 进展记录（不区分大小写） */
+function matchTask(t, kw) {
+  if (!kw) return true;
+  const hay = [t.title, t.notes, t.progressNote, ...(t.subtasks || []).map(s => s.title)]
+    .join(' ').toLowerCase();
+  return hay.includes(kw);
+}
 function renderList() {
   const kw = $('#searchBox').value.trim().toLowerCase();
   /* 快速创建输入框与排序/筛选栏仅在任务状态视图中显示 */
@@ -1022,7 +1031,7 @@ function renderList() {
   if (currentStatus.startsWith('tag:')) {
     const g = currentStatus.slice(4);
     let arr = tasks.filter(t => t.tags.includes(g));
-    if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+    if (kw) arr = arr.filter(t => matchTask(t, kw));
     $('#listCount').textContent = `标签「${g}」 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = renderTaskRows(arr, true);
     return;
@@ -1030,7 +1039,7 @@ function renderList() {
   if (currentStatus.startsWith('cat:')) {
     const c = currentStatus.slice(4);
     let arr = tasks.filter(t => t.category === c);
-    if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+    if (kw) arr = arr.filter(t => matchTask(t, kw));
     $('#listCount').textContent = `分类「${c}」 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = renderTaskRows(arr, true);
     return;
@@ -1039,7 +1048,7 @@ function renderList() {
 
   if (currentStatus === '回收站') {
     let arr = deletedTasks;
-    if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+    if (kw) arr = arr.filter(t => matchTask(t, kw));
     arr = [...arr].sort((a, b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
     $('#listCount').textContent = `回收站 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = arr.length ? arr.map(t => `
@@ -1061,7 +1070,7 @@ function renderList() {
   /* 待完成清单包含「未开始 + 进行中」；进行中/已完成/全部按各自状态过滤 */
   const stList = currentStatus === '未开始' ? ['未开始', '进行中'] : [currentStatus];
   let arr = tasks.filter(t => currentStatus === '全部' || stList.includes(t.status));
-  if (kw) arr = arr.filter(t => (t.title + t.notes).toLowerCase().includes(kw));
+  if (kw) arr = arr.filter(t => matchTask(t, kw));
   if (priFilter) arr = arr.filter(t => t.priority === priFilter);
   const groups = currentStatus === '全部' ? ['未开始', '进行中', '已完成'] : stList;
   let html = '';
@@ -1354,6 +1363,7 @@ function modalAddSubtask() {
   const inp = $('#f-subtitle');
   const title = inp.value.trim();
   if (!title) return;
+  if (modalSubs.length >= 50) { toast('子任务最多 50 条'); return; }
   modalSubs.push({ title, done: false });
   inp.value = '';
   renderModalSubs();
@@ -1471,12 +1481,12 @@ function drawerViewHTML(t) {
       </div>
     </div>
     <div class="section">
-      <div class="sec-label">任务进展</div>
-      <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
-    </div>
-    <div class="section">
       <div class="sec-label">备注</div>
       <div class="sec-value">${escHtml(t.notes) || '无'}</div>
+    </div>
+    <div class="section">
+      <div class="sec-label">任务进展</div>
+      <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
     </div>`;
 }
 
@@ -1505,6 +1515,7 @@ function drawerEditSubAdd() {
   const inp = $('#e-subtitle');
   const title = inp.value.trim();
   if (!title) return;
+  if (editSubs.length >= 50) { toast('子任务最多 50 条'); return; }
   editSubs.push({ title, done: false });
   inp.value = '';
   drawerEditSubsRender();
@@ -1546,7 +1557,7 @@ function drawerEditHTML(t) {
         <div class="due-wrap">
           <input type="text" id="e-due" value="${toTextDT(t.dueDate)}" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
           <span class="due-ico">📅</span>
-          <input type="datetime-local" class="due-pick" title="点选日期时间" onchange="duePicked(this)">
+          <input type="datetime-local" class="due-pick" title="点选日期时间" onclick="duePickSync(this)" onchange="duePicked(this)">
         </div>
       </div>
       <div class="form-row">
@@ -1567,12 +1578,12 @@ function drawerEditHTML(t) {
       </div>
     </div>
     <div class="form-row">
-      <label>任务进展</label>
-      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
-    </div>
-    <div class="form-row">
       <label>备注</label>
       <textarea id="e-notes">${escHtml(t.notes || '')}</textarea>
+    </div>
+    <div class="form-row">
+      <label>任务进展</label>
+      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
     </div>`;
 }
 

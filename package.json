@@ -1,6 +1,6 @@
 {
   "name": "todo-list-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "本地极简 Todo 清单（Electron + SQLite）",
   "main": "main/main.js",
   "author": "TodoList",

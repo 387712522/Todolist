@@ -64,7 +64,7 @@
 
 <!-- 工具栏：搜索 / 数据菜单 / 新增任务（位于标题栏下方，靠右对齐，不再重复品牌） -->
 <div class="toolbar">
-  <input class="search" id="searchBox" placeholder="搜索标题 / 备注…">
+  <input class="search" id="searchBox" placeholder="搜索标题 / 子任务 / 备注 / 进展…">
   <div class="data-menu">
     <button class="btn-ghost" id="dataMenuBtn">数据 ▾</button>
     <div class="data-dropdown" id="dataDropdown" style="display:none">
@@ -194,7 +194,7 @@
         <div class="due-wrap">
           <input type="text" id="f-due" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
           <span class="due-ico">📅</span>
-          <input type="datetime-local" class="due-pick" title="点选日期时间" onchange="duePicked(this)">
+          <input type="datetime-local" class="due-pick" title="点选日期时间" onclick="duePickSync(this)" onchange="duePicked(this)">
         </div>
       </div>
       <div class="form-row">
@@ -217,12 +217,12 @@
       </div>
     </div>
     <div class="form-row">
-      <label>任务进展</label>
-      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
-    </div>
-    <div class="form-row">
       <label>备注</label>
       <textarea id="f-notes" placeholder="补充说明…"></textarea>
+    </div>
+    <div class="form-row">
+      <label>任务进展</label>
+      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
     </div>
     <div class="modal-foot">
       <button class="btn-danger" id="btnDelete" style="display:none" onclick="deleteTask()">删除</button>

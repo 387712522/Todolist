@@ -457,9 +457,11 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 }
 .modal-mask.show { display: flex; }
 .modal {
-  background: var(--bg); border-radius: 12px; width: 520px; max-height: 86vh;
+  background: var(--bg); border-radius: 12px; width: 640px; max-height: 90vh;
   overflow: auto; padding: 24px; box-shadow: 0 12px 40px rgba(0,0,0,.18);
 }
+/* 任务弹窗（新增/编辑）支持拖拽右下角调整大小；迷你/版本等小弹窗不受影响 */
+#modalMask .modal { resize: both; min-width: 480px; max-width: 900px; }
 .modal { position: relative; }
 .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .modal-head h2 { font-size: 16px; margin-bottom: 0; }

@@ -22,6 +22,7 @@ function modalAddSubtask() {
   const inp = $('#f-subtitle');
   const title = inp.value.trim();
   if (!title) return;
+  if (modalSubs.length >= 50) { toast('子任务最多 50 条'); return; }
   modalSubs.push({ title, done: false });
   inp.value = '';
   renderModalSubs();
