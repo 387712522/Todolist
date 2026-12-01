@@ -187,14 +187,18 @@ function markAllSubtasksDone(taskId, done) {
 }
 
 function createTask(data) {
-  const completed = data.status === '已完成' ? nowStr() : null;
+  /* 时间字段：导入场景可显式传入 createdAt/completedAt/updatedAt 保持原值；
+     未传入时按默认规则（创建/更新=当前时间；状态为已完成且未给 completedAt → 当前时间） */
+  const completed = data.completedAt || (data.status === '已完成' ? nowStr() : null);
+  const created = data.createdAt || nowStr();
+  const updated = data.updatedAt || data.createdAt || nowStr();
   return _db.transaction(() => {
     const catId = ensureCategory(data.category);
     const info = _db.prepare(`
       INSERT INTO tasks (title, priority, due_date, category_id, status, progress_note, notes, created_at, updated_at, completed_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now','localtime'), datetime('now','localtime'), ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(data.title, data.priority || '中', normDueDate(data.dueDate), catId,
-      data.status || '未开始', data.progressNote || '', data.notes || '', completed);
+      data.status || '未开始', data.progressNote || '', data.notes || '', created, updated, completed);
     const id = info.lastInsertRowid;
     setTaskTags(id, data.tags);
     if (Array.isArray(data.subtasks)) {
@@ -238,7 +242,7 @@ function setPriority(id, priority) {
 function toggleStatus(id) {
   const old = getTaskRaw(id);
   if (!old) throw new Error('任务不存在');
-  const next = { '未开始': '进行中', '进行中': '已完成', '已完成': '未开始' }[old.status];
+  const next = { '未开始': '进行中', '进行中': '已完成', '已完成': '未开始', '挂起': '进行中' }[old.status];
   const completedAt = next === '已完成' ? nowStr() : null;
   _db.prepare("UPDATE tasks SET status=?, completed_at=?, updated_at=datetime('now','localtime') WHERE id=?")
     .run(next, completedAt, id);

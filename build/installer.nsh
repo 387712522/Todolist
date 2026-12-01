@@ -58,3 +58,18 @@
     FileClose $0
   ${EndIf}
 !macroend
+
+; ---------- 卸载/覆盖安装时保留用户数据（关键修复） ----------
+; 默认卸载器执行 RMDir /r $INSTDIR 会把 <安装目录>\data 一并删除，导致重装后数据为空；
+; 且安装新版本前会先静默运行旧卸载器（uninstallOldVersion），"覆盖安装"同样触发该问题。
+; 自定义删除逻辑：删除安装目录前先把 data 目录复制到临时目录，删除完成后再还原。
+; （安装器在安装前会先结束应用进程，因此数据库文件不会被占用；跨盘符场景用 CopyFiles 而非 Rename）
+!macro customRemoveFiles
+  ${if} ${FileExists} "$INSTDIR\data"
+    CopyFiles /SILENT "$INSTDIR\data" "$PLUGINSDIR\todolist-data-keep"
+    RMDir /r $INSTDIR
+    CopyFiles /SILENT "$PLUGINSDIR\todolist-data-keep" "$INSTDIR\data"
+  ${else}
+    RMDir /r $INSTDIR
+  ${endIf}
+!macroend

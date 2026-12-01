@@ -1,7 +1,7 @@
 const ExcelJS = require('exceljs');
 
 const PRI = ['急', '高', '中', '低'];
-const STATUS = ['未开始', '进行中', '已完成'];
+const STATUS = ['未开始', '进行中', '挂起', '已完成'];
 const HEADERS = ['标题', '重要程度', '截止日期', '分类', '标签', '子任务', '状态', '进展记录', '备注', '创建时间', '完成时间', '更新时间'];
 
 /* 子任务序列化：✓ 已完成；○ 未完成，分号分隔 */
@@ -46,16 +46,19 @@ async function exportExcel(db, filePath) {
 }
 
 /* ---------- 导入 ---------- */
-function normDate(v) {
+/* 日期归一化；keepTime=true 用于创建/完成/更新时间（保留 Excel 单元格中的时分秒，如 2026-11-30 15:20:30） */
+function normDate(v, keepTime = false) {
   if (v == null || v === '') return null;
   if (v instanceof Date) {
     const p = n => String(n).padStart(2, '0');
-    return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())} 23:59:59`;
+    const d = `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}`;
+    if (keepTime) return `${d} ${p(v.getHours())}:${p(v.getMinutes())}:${p(v.getSeconds())}`;
+    return `${d} 23:59:59`;
   }
   const s = String(v).trim();
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(s)) return s;
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(s)) return s + ':00';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + ' 23:59:59';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + (keepTime ? ' 00:00:00' : ' 23:59:59');
   return null;
 }
 
@@ -80,8 +83,9 @@ async function importExcel(db, filePath, mode) {
       status: String(get(7) ?? '').trim(),
       progressNote: String(get(8) ?? '').trim(),
       notes: String(get(9) ?? '').trim(),
-      createdAt: get(10) ? normDate(get(10)) : null,
-      completedAt: normDate(get(11)),
+      createdAt: normDate(get(10), true),
+      completedAt: normDate(get(11), true),
+      updatedAt: normDate(get(12), true),
     });
   });
 
@@ -102,6 +106,9 @@ async function importExcel(db, filePath, mode) {
         progressNote: r.progressNote,
         notes: r.notes,
         subtasks: r.subtasks,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+        completedAt: r.completedAt,
       });
       success++;
     }

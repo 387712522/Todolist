@@ -53,6 +53,7 @@ function renderMenu() {
     <div class="menu-title">任务状态</div>
     ${stBtn('未开始', '待完成', cntStatus('未开始') + cntStatus('进行中'))}
     ${stBtn('进行中', '进行中', cntStatus('进行中'))}
+    ${stBtn('挂起', '挂起', cntStatus('挂起'))}
     ${stBtn('已完成', '已完成', cntStatus('已完成'))}
     ${stBtn('全部', '全部', state.tasks.length)}
     <div class="menu-title toggle" style="margin-top:10px;" onclick="toggleMenu('tags')">
@@ -148,7 +149,7 @@ async function delSubtask(taskId, subId) {
 
 async function renderList() {
   const kw = $('#searchBox').value.trim().toLowerCase();
-  const showQuick = ['未开始', '进行中', '已完成', '全部'].includes(currentStatus);
+  const showQuick = ['未开始', '进行中', '挂起', '已完成', '全部'].includes(currentStatus);
   $('#quickAdd').style.display = showQuick ? '' : 'none';
   $('#listToolbar').style.display = showQuick ? '' : 'none';
 
@@ -196,7 +197,7 @@ async function renderList() {
   let arr = state.tasks.filter(t => currentStatus === '全部' || stList.includes(t.status));
   if (kw) arr = arr.filter(t => matchTask(t, kw));
   if (priFilter) arr = arr.filter(t => t.priority === priFilter);
-  const groups = currentStatus === '全部' ? ['未开始', '进行中', '已完成'] : stList;
+  const groups = currentStatus === '全部' ? ['未开始', '进行中', '挂起', '已完成'] : stList;
   let html = '';
   for (const st of groups) {
     const sub = arr.filter(t => t.status === st).sort(activeCmp);

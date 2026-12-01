@@ -209,6 +209,7 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 .status-dot { width: 4px; height: 22px; border-radius: 2px; flex-shrink: 0; }
 .st-未开始 { background: var(--text-2); }
 .st-进行中 { background: var(--mid); }
+.st-挂起 { background: #8e4ec6; }
 .st-已完成 { background: #30a46c; }
 .task-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .task-title.done { text-decoration: line-through; color: var(--text-2); }

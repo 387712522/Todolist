@@ -142,7 +142,7 @@ function drawerEditHTML(t) {
       </div>
       <div class="form-row">
         <label>任务状态</label>
-        <select id="e-status">${['未开始', '进行中', '已完成'].map(s =>
+        <select id="e-status">${['未开始', '进行中', '挂起', '已完成'].map(s =>
           `<option ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
       </div>
     </div>
