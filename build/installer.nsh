@@ -40,6 +40,12 @@
 
   Function TodoDataChoicePageLeave
     ${NSD_GetState} $dlgClearData $ClearDataChoice
+    ; ---- 安装前备份数据目录（升级防丢数据的关键） ----
+    ; 覆盖安装时安装器会先静默运行"旧版本"的卸载器（uninstallOldVersion → ExecWait 旧 uninstall.exe），
+    ; 旧卸载器（1.0.2 及更早）没有 customRemoveFiles 保留逻辑，会 RMDir /r $INSTDIR 连带删除 data；
+    ; 因此在运行卸载器之前，先把 data 备份到用户临时目录，安装完成后按用户选择还原（见 customInstall）。
+    RMDir /r "$TEMP\todolist-data-keep"
+    CopyFiles /SILENT "$INSTDIR\data" "$TEMP\todolist-data-keep"
   FunctionEnd
   !endif ; BUILD_UNINSTALLER
 !macroend
@@ -49,14 +55,23 @@
   Page custom TodoDataChoicePageCreate TodoDataChoicePageLeave
 !macroend
 
-; 安装阶段：用户选择"清空"时，在数据目录写入重置标记
+; 安装阶段：
+;  - 用户选择"清空" → 不还原备份，直接写重置标记（应用首次启动清空数据库）
+;  - 用户选择"保留" → 旧卸载器删除了 data 时从备份还原（旧卸载器未删则跳过，避免覆盖更新的数据）
+; 最后清理临时备份
 !macro customInstall
   ${If} $ClearDataChoice == ${BST_CHECKED}
     CreateDirectory "$INSTDIR\data"
     FileOpen $0 "$INSTDIR\data\reset-data.flag" w
     FileWrite $0 "reset"
     FileClose $0
+  ${Else}
+    ${If} ${FileExists} "$TEMP\todolist-data-keep\todo.db"
+    ${AndIfNot} ${FileExists} "$INSTDIR\data\todo.db"
+      CopyFiles /SILENT "$TEMP\todolist-data-keep" "$INSTDIR\data"
+    ${EndIf}
   ${EndIf}
+  RMDir /r "$TEMP\todolist-data-keep"
 !macroend
 
 ; ---------- 卸载/覆盖安装时保留用户数据（关键修复） ----------

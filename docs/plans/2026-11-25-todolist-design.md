@@ -116,6 +116,7 @@
 - 数据库文件存于 `%APPDATA%/todo-list-app/todo.db`（Electron userData 目录）；**打包安装版**数据目录跟随安装位置（`<安装目录>\data\`，含 todo.db 与 window-state.json），安装到只读目录时自动回退到 userData；electron-builder NSIS 打包（`npm run dist`），better-sqlite3 使用 Electron 预编译二进制随包分发，其他电脑无需任何环境。
 - **安装器"数据选项"页**（自定义 NSIS 脚本 `build/installer.nsh`）：选择安装路径之后、开始安装之前，用户可选择**保留原有任务数据**（默认，升级/重装）或**清空原有任务数据**；选择清空时安装器在数据目录写入 `reset-data.flag` 标记，应用下次启动检测到标记即删除数据库文件（等效全新数据），随后移除标记。安装器本身不覆盖 `data` 目录。
 - **卸载/覆盖安装保留数据**（`customRemoveFiles` 钩子）：electron-builder 默认卸载器执行 `RMDir /r $INSTDIR` 会把 `<安装目录>\data` 一并删除，且安装新版本前会先静默运行旧卸载器（覆盖安装同样触发），曾导致"选择保留但重装后数据为空"；自定义删除逻辑为：删除安装目录前先把 `data` 目录复制到临时目录、删除完成后再还原（`CopyFiles` 而非 `Rename`，兼容跨盘符安装）。
+- **升级防丢数据双保险**（安装器侧）：`customRemoveFiles` 只保护卸载**新版本自身**（升级时实际运行的是注册表中**旧版本的卸载器**，旧包 1.0.2 及更早构建时无此修复，仍会删数据）；因此数据选项页离开时（`$INSTDIR` 已确定、旧卸载器运行前）先把 `$INSTDIR\data` 备份到 `$TEMP\todolist-data-keep`，安装完成后：选择保留且 `data\todo.db` 缺失 → 从备份还原；选择清空 → 不还原并写重置标记；最后清理临时备份。
 - 设置面板提供：导出 JSON 备份、导入 JSON 恢复。
 - 首次启动自动建库建表，内置默认标签：工作 / 生活 / 学习；无内置分类（旧版内置"未分类"在启动迁移中移除，相关任务分类置空）。
 
