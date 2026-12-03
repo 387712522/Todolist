@@ -32,7 +32,7 @@ function drawChart(kind) {
     const x = 10 + i * bw + bw * 0.15, w = bw * 0.7, y = padT + chartH - h;
     return `
       <rect class="stat-bar" data-kind="${kind}" data-key="${d.date}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"
-            fill="${kind === 'created' ? '#3e63dd' : '#30a46c'}" opacity="${d.count ? .9 : .25}"
+            fill="${kind === 'created' ? '#2B78B0' : '#30a46c'}" opacity="${d.count ? .9 : .25}"
             onclick="event.stopPropagation();showStatPop('${kind}', '${d.date}', this)">
         <title>${d.date}：${d.count} 条 · 点击查看当天任务</title></rect>
       ${d.count ? `<text x="${x + w / 2}" y="${y - 4}" font-size="11" text-anchor="middle" fill="#666b73">${d.count}</text>` : ''}

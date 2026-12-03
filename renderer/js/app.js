@@ -278,6 +278,18 @@ $('#dataMenuBtn').addEventListener('click', e => {
 });
 document.addEventListener('click', () => { $('#dataDropdown').style.display = 'none'; });
 
+/* ---------- 主题切换（浅色 / 深色，localStorage 持久化） ---------- */
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { localStorage.setItem('app-theme', theme); } catch (_) {}
+  const btn = $('#btnTheme');
+  if (btn) btn.setAttribute('title', theme === 'dark' ? '切换到浅色主题' : '切换到深色主题');
+}
+function toggleTheme() {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+}
+applyTheme(localStorage.getItem('app-theme') === 'dark' ? 'dark' : 'light');
+
 /* ---------- 全局按键 / 启动 ---------- */
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeModal(); closeDrawer(); }
