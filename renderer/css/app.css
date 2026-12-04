@@ -14,17 +14,17 @@
   --accent-solid-hover: #23618F;
   --accent-bg: #e9f3fa;
   --accent-bg-hover: #d6e8f4;
-  --focus-ring: var(--focus-ring);
-  --focus-ring-soft: var(--focus-ring-soft);
+  --focus-ring: rgba(43,120,176,.15);
+  --focus-ring-soft: rgba(43,120,176,.13);
   /* 中性填充三级：行悬停 / 控件悬停 / 强悬停 */
   --fill-soft: #f7f6f3;
   --fill-1: #f2f1ee;
   --fill-2: #e9e7e3;
   /* 语义着色底与文字变体 */
-  --tint-danger: var(--tint-danger);
-  --tint-danger-hover: var(--tint-danger-hover);
-  --tint-high: var(--tint-high);
-  --tint-high-hover: var(--tint-high-hover);
+  --tint-danger: #fdecec;
+  --tint-danger-hover: #fbe0e0;
+  --tint-high: #fef3e6;
+  --tint-high-hover: #fdecd5;
   --tint-cat-bg: #e5f5ec;
   --tint-cat-text: #16714a;
   --tint-today-bg: #fdf3c9;
