@@ -6,6 +6,21 @@ const ipc = require('./ipc');
 
 let win = null;
 
+/* ---------- 单实例锁 ----------
+   系统中已运行 TodoList 时再次启动（双击 exe / 开始菜单），
+   不打开新窗口，而是唤起已有窗口（还原最小化并置前）。 */
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    if (!win.isVisible()) win.show();
+    win.focus();
+  });
+}
+
 /* 数据目录：打包安装后跟随安装位置（<安装目录>\data）；
    安装到只读目录（如 Program Files）时自动回退到系统 userData 目录；
    开发态直接使用 userData */
