@@ -8,18 +8,22 @@
   :root {
     color-scheme: light;
     --bg: #ffffff;
+    /* 暖石灰中性系（与 renderer/css/app.css 同步），主色保持图标青蓝 */
     --bg-page: #faf9f7;
-    --text: #262421;
-    --text-2: #6e6a64;
+    --text: #1b2c31;
+    --text-2: #5a6d72;
     --border: #e7e4e0;
-    /* 主色：#419AD9 同色相加深至 #2B78B0（白字 4.7:1）；--accent 文字用，--accent-solid 填充用 */
-    --accent: #2B78B0;
-    --accent-solid: #2B78B0;
-    --accent-solid-hover: #23618F;
-    --accent-bg: #e9f3fa;
-    --accent-bg-hover: #d6e8f4;
-    --focus-ring: rgba(43,120,176,.15);
-    --focus-ring-soft: rgba(43,120,176,.13);
+    /* 主色：与启动图标亮蓝同色相，白底可达标最亮值 #0A6DA5（5.61:1）；
+       --accent-solid 为图标同款亮蓝实色（配深字） */
+    --accent: #0A6DA5;
+    --accent-solid: #1DAADD;
+    --accent-solid-hover: #2BB2DF;
+    --accent-bg: #d7f0f8;
+    --accent-bg-hover: #c3e7f6;
+    --focus-ring: rgba(10,109,165,.15);
+    --focus-ring-soft: rgba(10,109,165,.13);
+    /* 亮蓝实底上的文字色（图标语言：深色图形画在亮蓝上） */
+    --on-brand: #05303C;
     /* 中性填充三级：行悬停 / 控件悬停 / 强悬停（暖石灰系） */
     --fill-soft: #f7f6f3;
     --fill-1: #f2f1ee;
@@ -32,19 +36,19 @@
     --tint-cat-text: #16714a;
     --tint-today-bg: #fdf3c9;
     --tint-today-border: #e6c34a;
-    --tint-today-text: #a16207;
-    --festival-text: #d93025;
+    --tint-today-text: #8a5306;
+    --festival-text: #c5221f;
     --term-text: #2e7d32;
     --mask: rgba(0,0,0,.35);
     --mask-drawer: rgba(0,0,0,.15);
     --scroll-thumb: #cbc8c3;
     --scroll-thumb-hover: #a5a29c;
-    --urgent: #e5484d;
-    --high: #ea580c;
-    --danger-text: #d13438;
+    --urgent: #d92c31;
+    --high: #c94a08;
+    --danger-text: #c22525;
     --high-text: #c2410c;
     --mid: var(--accent-solid);
-    --low: #8b8f98;
+    --low: #71757e;
     --radius: 8px;
     /* 排版刻度 / 间距节奏 / 海拔 / 动效（与 renderer/css/app.css 同步） */
     --fs-title: 17px; --fs-heading: 15px; --fs-body: 13px; --fs-callout: 12px; --fs-micro: 11px;
@@ -64,13 +68,14 @@
     --text: #e4e6e9;
     --text-2: #9ba1a8;
     --border: #2f3236;
-    --accent: #4AA1DE;
-    --accent-solid: #2e7cb2;
-    --accent-solid-hover: #276f9f;
-    --accent-bg: #223546;
-    --accent-bg-hover: #2b4257;
-    --focus-ring: rgba(74,161,222,.22);
-    --focus-ring-soft: rgba(74,161,222,.16);
+    --accent: #56C9DC;
+    --accent-solid: #26788F;
+    --accent-solid-hover: #1F6679;
+    --accent-bg: #17333d;
+    --accent-bg-hover: #1e4250;
+    --focus-ring: rgba(86,201,220,.22);
+    --focus-ring-soft: rgba(86,201,220,.16);
+    --on-brand: #ffffff;
     --fill-soft: #232528;
     --fill-1: #26282c;
     --fill-2: #2e3135;
@@ -118,9 +123,8 @@
     padding: 14px 0; gap: 6px; flex-shrink: 0;
   }
   .logo-mark {
-    width: 36px; height: 36px; border-radius: 10px; background: var(--accent-solid);
-    color: #fff; font-weight: 700; font-size: 18px; display: flex;
-    align-items: center; justify-content: center; margin-bottom: 18px;
+    width: 36px; height: 36px; border-radius: 10px; margin-bottom: 18px;
+    background: url('../renderer/assets/app-icon.png') center / cover no-repeat;
   }
   .nav-item {
     position: relative; width: 44px; height: 44px; border-radius: 10px;
@@ -135,7 +139,7 @@
     padding: 5px 12px; border-radius: 6px; font-size: 12px; white-space: nowrap;
     opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 50;
   }
-  .nav-item:hover::after { opacity: 1; }
+  .nav-item:hover::after, .nav-item:focus-visible::after { opacity: 1; }
 
   .page { flex: 1; display: flex; flex-direction: column; min-width: 0; height: 100vh; }
 
@@ -149,12 +153,12 @@
   .logo .logo-ver { font-size: 11px; font-weight: 600; background: var(--accent-bg); border-radius: 8px; padding: 1px 7px; margin-left: 6px; }
   .header-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   .search {
-    width: 200px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius);
+    flex: 1 1 200px; max-width: 360px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius);
     padding: 0 10px; font: inherit; color: var(--text); outline: none;
   }
   .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
   .btn-primary {
-    background: var(--accent-solid); color: #fff; height: 32px; padding: 0 16px;
+    background: var(--accent-solid); color: var(--on-brand); height: 32px; padding: 0 16px;
     border-radius: var(--radius); font-weight: 600;
   }
   .btn-primary:hover { background: var(--accent-solid-hover); }
@@ -269,7 +273,7 @@
     display: flex; align-items: center; justify-content: center; letter-spacing: 1px;
   }
   .pri-急 { background: var(--urgent); } .pri-高 { background: var(--high); }
-  .pri-中 { background: var(--mid); }   .pri-低 { background: var(--low); }
+  .pri-中 { background: var(--mid); color: var(--on-brand); }   .pri-低 { background: var(--low); }
   .task-meta { color: var(--text-2); font-size: 12px; white-space: nowrap; }
   .task-meta.overdue { color: var(--danger-text); }
   .chip {
@@ -567,7 +571,7 @@
   .seg button { flex: 1; padding: 5px 0; border-radius: 6px; color: var(--text-2); font-size: 13px; }
   .seg button.active { background: var(--bg); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
   .seg button.active.seg-急 { color: var(--danger-text); } .seg button.active.seg-高 { color: var(--high-text); }
-  .seg button.active.seg-中 { color: var(--mid); }  .seg button.active.seg-低 { color: var(--low); }
+  .seg button.active.seg-中 { color: var(--accent); }  .seg button.active.seg-低 { color: var(--text-2); }
   .tag-pick { display: flex; flex-wrap: wrap; gap: 6px; }
   .tag-pick .chip { cursor: pointer; border: 1px solid transparent; }
   .tag-pick .chip.on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
@@ -670,9 +674,9 @@
 <body>
 
 <aside class="sidebar">
-  <div class="logo-mark">T</div>
+  <div class="logo-mark" aria-hidden="true"></div>
   <nav id="navTabs" style="display:flex;flex-direction:column;gap:6px;align-items:center;">
-    <button class="nav-item active" data-view="list" data-tip="列表">
+    <button class="nav-item active" data-view="list" data-tip="列表" aria-label="列表">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/>
         <circle cx="4.5" cy="6" r="1.4" fill="currentColor" stroke="none"/>
@@ -680,7 +684,7 @@
         <circle cx="4.5" cy="18" r="1.4" fill="currentColor" stroke="none"/>
       </svg>
     </button>
-    <button class="nav-item" data-view="quad" data-tip="四象限">
+    <button class="nav-item" data-view="quad" data-tip="四象限" aria-label="四象限">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <rect x="3" y="3" width="8" height="8" rx="1.8"/>
         <rect x="13" y="3" width="8" height="8" rx="1.8"/>
@@ -688,7 +692,7 @@
         <rect x="13" y="13" width="8" height="8" rx="1.8"/>
       </svg>
     </button>
-    <button class="nav-item" data-view="cal" data-tip="日历">
+    <button class="nav-item" data-view="cal" data-tip="日历" aria-label="日历">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <rect x="3" y="4.5" width="18" height="17" rx="2.5"/>
         <line x1="3" y1="10" x2="21" y2="10"/>
@@ -696,7 +700,7 @@
         <line x1="16" y1="2.5" x2="16" y2="6.5"/>
       </svg>
     </button>
-    <button class="nav-item" data-view="stats" data-tip="统计">
+    <button class="nav-item" data-view="stats" data-tip="统计" aria-label="统计">
       <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
         <rect x="3.5" y="12" width="4.5" height="8.5" rx="1.2"/>
         <rect x="9.75" y="5" width="4.5" height="15.5" rx="1.2"/>
@@ -708,7 +712,7 @@
 
 <div class="page">
 <header>
-  <div class="logo">Todo <span>清单</span><span class="logo-ver" title="当前版本">V1.0.7</span></div>
+  <div class="logo">Todo <span>清单</span><span class="logo-ver" title="当前版本">V1.0.8</span></div>
   <div class="header-actions">
     <input class="search" id="searchBox" placeholder="搜索标题 / 子任务 / 备注 / 进展…">
     <button class="icon-btn" id="btnTheme" title="切换主题" onclick="toggleTheme()" style="width:32px;height:32px;border:1px solid var(--border);border-radius:var(--radius);">
@@ -1605,7 +1609,7 @@ function drawChart(kind) {
     const x = 10 + i * bw + bw * 0.15, w = bw * 0.7, y = padT + chartH - h;
     return `
       <rect class="stat-bar" data-kind="${kind}" data-key="${d.date}" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"
-            fill="${kind === 'created' ? '#2B78B0' : '#30a46c'}" opacity="${d.count ? .9 : .25}"
+            fill="${kind === 'created' ? '#0A6DA5' : '#30a46c'}" opacity="${d.count ? .9 : .25}"
             onclick="event.stopPropagation();showStatPop('${kind}', '${d.date}', this)">
         <title>${d.date}：${d.count} 条 · 点击查看当天任务</title></rect>
       ${d.count ? `<text x="${x + w/2}" y="${y - 4}" font-size="11" text-anchor="middle" fill="#666b73">${d.count}</text>` : ''}
@@ -2099,13 +2103,25 @@ function emptyTrash() {
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem('app-theme', theme); } catch (_) {}
+  /* 同步 renderer：默认跟随系统，手动切换后记住覆盖 */
   const btn = document.getElementById('btnTheme');
   if (btn) btn.setAttribute('title', theme === 'dark' ? '切换到浅色主题' : '切换到深色主题');
 }
 function toggleTheme() {
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 }
-applyTheme(localStorage.getItem('app-theme') === 'dark' ? 'dark' : 'light');
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem('app-theme'); } catch (_) {}
+  if (saved === 'dark' || saved === 'light') { applyTheme(saved); return; }
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  applyTheme(mq.matches ? 'dark' : 'light');
+  mq.addEventListener('change', e => {
+    let cur = null;
+    try { cur = localStorage.getItem('app-theme'); } catch (_) {}
+    if (cur !== 'dark' && cur !== 'light') applyTheme(e.matches ? 'dark' : 'light');
+  });
+})();
 
 /* ================= 渲染入口 ================= */
 function renderAll() { renderMenu(); renderList(); renderQuad(); renderCal(); }

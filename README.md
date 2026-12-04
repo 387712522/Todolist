@@ -14,7 +14,7 @@ npm start
 npm run dist
 ```
 
-- 产物：`dist/TodoList-Setup-1.0.0.exe`（NSIS 安装程序，含桌面/开始菜单快捷方式，可选安装目录）
+- 产物：`dist/TodoList-Setup-{version}.exe`（NSIS 安装程序，含桌面/开始菜单快捷方式，可选安装目录）；应用图标源文件 `icon/Todo清单软件启动图标设计.jpeg`，打包用 `build/icon.ico`
 - 数据位置：安装后在**安装目录下的 `data` 文件夹**（如 `D:\TodoList\data\todo.db`），拷贝/迁移整个目录即可带走全部数据
 - 注意：若安装到系统只读目录（如 `C:\Program Files`），应用会自动回退到 `%APPDATA%\todo-list-app` 存数据；建议安装到用户自选的普通目录以实现"数据跟随安装位置"
 - 依赖其他电脑已预编译的 better-sqlite3 二进制，安装包开箱即用，无需额外环境

@@ -1,6 +1,6 @@
 {
   "name": "todo-list-app",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "description": "本地极简 Todo 清单（Electron + SQLite）",
   "main": "main/main.js",
   "author": "TodoList",
@@ -21,6 +21,7 @@
   "build": {
     "appId": "com.todolist.app",
     "productName": "TodoList",
+    "afterPack": "build/afterPack.js",
     "directories": {
       "output": "dist"
     },
@@ -28,18 +29,23 @@
       "main/**",
       "renderer/**",
       "preload/**",
-      "package.json"
+      "package.json",
+      "build/icon.ico"
     ],
     "asarUnpack": [
-      "node_modules/better-sqlite3/**"
+      "node_modules/better-sqlite3/**",
+      "build/icon.ico"
     ],
     "win": {
+      "icon": "build/icon.ico",
       "target": [
         "nsis"
       ],
       "signAndEditExecutable": false
     },
     "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,

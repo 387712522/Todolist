@@ -80,6 +80,7 @@ function createWindow() {
     x: state.x, y: state.y,
     minWidth: 900, minHeight: 600,
     title: 'Todo 清单',
+    icon: path.join(__dirname, '../build/icon.ico'),
     autoHideMenuBar: true,
     frame: false, // 无边框窗口，使用应用内自定义标题栏
     webPreferences: {

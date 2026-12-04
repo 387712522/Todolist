@@ -1,26 +1,28 @@
 :root {
   color-scheme: light;
   --bg: #ffffff;
+  /* 暖石灰中性系（stone）：页面底为暖纸色，卡片纯白分层；主色保持图标青蓝 */
   --bg-page: #faf9f7;
-  /* 暖石灰中性系（stone）：页面底为暖纸色，卡片纯白分层 */
-  --text: #262421;
-  /* 次要文字 #6e6a64 在白底 5.3:1（≥4.5:1 达标） */
-  --text-2: #6e6a64;
+  --text: #1b2c31;                    /* 白底 14.5:1 */
+  /* 次要文字 #5a6d72 在白底 5.4:1（≥4.5:1 达标） */
+  --text-2: #5a6d72;
   --border: #e7e4e0;
-  /* 主色：用户选定 #419AD9（天蓝）与白字仅 3.1:1 不达标，同色相加深至 #2B78B0（4.7:1）
-     --accent 用于文字/图标/边框；--accent-solid 用于实心填充（白字） */
-  --accent: #2B78B0;
-  --accent-solid: #2B78B0;
-  --accent-solid-hover: #23618F;
-  --accent-bg: #e9f3fa;
-  --accent-bg-hover: #d6e8f4;
-  --focus-ring: rgba(43,120,176,.15);
-  --focus-ring-soft: rgba(43,120,176,.13);
-  /* 中性填充三级：行悬停 / 控件悬停 / 强悬停 */
+  /* 主色：与启动图标亮蓝同色相，白底可达标的最亮值 #0A6DA5（5.61:1）
+     --accent 用于文字/图标/边框；--accent-solid 为图标同款亮蓝实色（配深字） */
+  --accent: #0A6DA5;
+  --accent-solid: #1DAADD;
+  --accent-solid-hover: #2BB2DF;
+  --accent-bg: #d7f0f8;
+  --accent-bg-hover: #c3e7f6;
+  --focus-ring: rgba(10,109,165,.15);
+  --focus-ring-soft: rgba(10,109,165,.13);
+  /* 亮蓝实底上的文字色（沿用图标语言：深色图形画在亮蓝上；白字在亮蓝上仅 2.68:1 不达标） */
+  --on-brand: #05303C;
+  /* 中性填充三级：行悬停 / 控件悬停 / 强悬停（暖石灰系） */
   --fill-soft: #f7f6f3;
   --fill-1: #f2f1ee;
   --fill-2: #e9e7e3;
-  /* 语义着色底与文字变体 */
+  /* 语义着色底与文字变体（红/橙/绿/黄保持功能语义，与冷底形成对比） */
   --tint-danger: #fdecec;
   --tint-danger-hover: #fbe0e0;
   --tint-high: #fef3e6;
@@ -29,20 +31,20 @@
   --tint-cat-text: #16714a;
   --tint-today-bg: #fdf3c9;
   --tint-today-border: #e6c34a;
-  --tint-today-text: #a16207;
-  --festival-text: #d93025;
+  --tint-today-text: #8a5306;   /* on 今日底 5.67:1（原 #a16207 仅 4.42:1） */
+  --festival-text: #c5221f;     /* on 今日底 5.2:1（原 #d93025 仅 4.28:1），白底 5.9:1 */
   --term-text: #2e7d32;
   --mask: rgba(0,0,0,.35);
   --mask-drawer: rgba(0,0,0,.15);
   --scroll-thumb: #cbc8c3;
   --scroll-thumb-hover: #a5a29c;
-  /* 填充色（白字徽标底色）与文字色分离：填充上的白字按加粗 3:1 达标，
-     小号非加粗红/橙文字需 4.5:1，用更深的文字变体 */
-  --urgent: #e5484d;        /* 填充/徽标底色 */
-  --high: #ea580c;          /* 填充/徽标底色（原 #f76b15 上白字仅 2.97:1） */
+  /* 填充色与文字色分离：11px 徽标非粗体白字按 4.5:1 校准，
+     小号红/橙文字用更深的文字变体 */
+  --urgent: #d92c31;        /* 填充/徽标底色，白字 4.82:1 */
+  --high: #c94a08;          /* 填充/徽标底色，白字 4.70:1 */
   --mid: var(--accent-solid);
-  --low: #8b8f98;           /* 填充/徽标底色 */
-  --danger-text: #d13438;   /* 红：小号文字 4.9:1 */
+  --low: #71757e;           /* 填充/徽标底色，白字 4.62:1 */
+  --danger-text: #c22525;   /* 红：着色底 5.13:1、白底 5.86:1（原 #d13438 在急底仅 4.32:1） */
   --high-text: #c2410c;     /* 橙：小号文字 4.7:1 */
   /* 排版刻度：对应 macOS 内置文字样式（typography.md › Specifications） */
   --fs-title: 17px;    /* Title 2 —— 抽屉任务标题 */
@@ -73,13 +75,14 @@
   --text: #e4e6e9;
   --text-2: #9ba1a8;              /* 对卡片底 6.3:1 */
   --border: #2f3236;
-  --accent: #4AA1DE;              /* 深色下提亮作文字/图标色（对卡片底 5.7:1，源自用户选的 #419AD9） */
-  --accent-solid: #2e7cb2;        /* 实心填充，白字 4.6:1 */
-  --accent-solid-hover: #276f9f;
-  --accent-bg: #223546;
-  --accent-bg-hover: #2b4257;
-  --focus-ring: rgba(74,161,222,.22);
-  --focus-ring-soft: rgba(74,161,222,.16);
+  --accent: #56C9DC;              /* 深色下提亮为图标青蓝（对卡片底 8.4:1） */
+  --accent-solid: #26788F;        /* 实心填充，白字 5.0:1 */
+  --accent-solid-hover: #1F6679;
+  --accent-bg: #17333d;
+  --accent-bg-hover: #1e4250;
+  --focus-ring: rgba(86,201,220,.22);
+  --focus-ring-soft: rgba(86,201,220,.16);
+  --on-brand: #ffffff;              /* 深色实底 #26788F 上白字 5.04:1 */
   --fill-soft: #232528;
   --fill-1: #26282c;
   --fill-2: #2e3135;
@@ -133,9 +136,8 @@ body {
   font-size: var(--fs-body); font-weight: 600; color: var(--text);
 }
 .tb-logo {
-  width: 24px; height: 24px; border-radius: 7px; background: var(--accent-solid);
-  color: #fff; font-size: 14px; font-weight: 700;
-  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+  background: url('../assets/app-icon.png') center / cover no-repeat;
 }
 .tb-controls { display: flex; height: 100%; -webkit-app-region: no-drag; }
 /* 版本号徽标：品牌旁小字，可点击查看版本记录 */
@@ -170,9 +172,8 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   padding: 14px 0; gap: 6px; flex-shrink: 0;
 }
 .logo-mark {
-  width: 36px; height: 36px; border-radius: 10px; background: var(--accent-solid);
-  color: #fff; font-weight: 700; font-size: 18px; display: flex;
-  align-items: center; justify-content: center; margin-bottom: 18px;
+  width: 36px; height: 36px; border-radius: 10px; margin-bottom: 18px;
+  background: url('../assets/app-icon.png') center / cover no-repeat;
 }
 .nav-item {
   position: relative; width: 44px; height: 44px; border-radius: 10px;
@@ -187,7 +188,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   padding: 5px 12px; border-radius: 6px; font-size: 12px; white-space: nowrap;
   opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 50;
 }
-.nav-item:hover::after { opacity: 1; }
+.nav-item:hover::after, .nav-item:focus-visible::after { opacity: 1; }
 
 .page { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
@@ -198,12 +199,12 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   justify-content: flex-end; gap: 12px; flex-shrink: 0;
 }
 .search {
-  width: 200px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius);
+  flex: 1 1 200px; max-width: 360px; height: 32px; border: 1px solid var(--border); border-radius: var(--radius);
   padding: 0 10px; font: inherit; color: var(--text); outline: none;
 }
 .search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
 .btn-primary {
-  background: var(--accent-solid); color: #fff; height: 32px; padding: 0 16px;
+  background: var(--accent-solid); color: var(--on-brand); height: 32px; padding: 0 16px;
   border-radius: var(--radius); font-weight: 600;
 }
 .btn-primary:hover { background: var(--accent-solid-hover); }
@@ -321,7 +322,7 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
   display: flex; align-items: center; justify-content: center; letter-spacing: 1px;
 }
 .pri-急 { background: var(--urgent); } .pri-高 { background: var(--high); }
-.pri-中 { background: var(--mid); }   .pri-低 { background: var(--low); }
+.pri-中 { background: var(--mid); color: var(--on-brand); }   .pri-低 { background: var(--low); }
 .task-meta { color: var(--text-2); font-size: 12px; white-space: nowrap; }
 .task-meta.overdue { color: var(--danger-text); }
 .overdue-badge {

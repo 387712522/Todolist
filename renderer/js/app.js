@@ -278,7 +278,7 @@ $('#dataMenuBtn').addEventListener('click', e => {
 });
 document.addEventListener('click', () => { $('#dataDropdown').style.display = 'none'; });
 
-/* ---------- 主题切换（浅色 / 深色，localStorage 持久化） ---------- */
+/* ---------- 主题：默认跟随系统外观，手动切换后记住覆盖 ---------- */
 function applyTheme(theme) {
   document.documentElement.dataset.theme = theme;
   try { localStorage.setItem('app-theme', theme); } catch (_) {}
@@ -288,7 +288,19 @@ function applyTheme(theme) {
 function toggleTheme() {
   applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
 }
-applyTheme(localStorage.getItem('app-theme') === 'dark' ? 'dark' : 'light');
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem('app-theme'); } catch (_) {}
+  if (saved === 'dark' || saved === 'light') { applyTheme(saved); return; }
+  /* 无手动覆盖时跟随系统，并在系统切换时联动 */
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  applyTheme(mq.matches ? 'dark' : 'light');
+  mq.addEventListener('change', e => {
+    let cur = null;
+    try { cur = localStorage.getItem('app-theme'); } catch (_) {}
+    if (cur !== 'dark' && cur !== 'light') applyTheme(e.matches ? 'dark' : 'light');
+  });
+})();
 
 /* ---------- 全局按键 / 启动 ---------- */
 document.addEventListener('keydown', e => {
