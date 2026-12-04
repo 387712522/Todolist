@@ -126,7 +126,6 @@ body {
 .titlebar {
   height: 44px; flex-shrink: 0; display: flex; align-items: center;
   justify-content: space-between; background: var(--bg);
-  border-bottom: 1px solid var(--border);
   -webkit-app-region: drag; user-select: none; padding-left: 14px;
 }
 .tb-title {
@@ -166,7 +165,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 
 /* ===== 左侧导航栏 ===== */
 .sidebar {
-  width: 64px; background: var(--bg); border-right: 1px solid var(--border);
+  width: 64px; background: var(--bg);
   display: flex; flex-direction: column; align-items: center;
   padding: 14px 0; gap: 6px; flex-shrink: 0;
 }
@@ -194,7 +193,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
 
 /* ===== 工具栏（标题栏下方：搜索/数据/新增任务，靠右） ===== */
 .toolbar {
-  background: var(--bg); border-bottom: 1px solid var(--border);
+  background: var(--bg);
   padding: 0 20px; height: 48px; display: flex; align-items: center;
   justify-content: flex-end; gap: 12px; flex-shrink: 0;
 }
