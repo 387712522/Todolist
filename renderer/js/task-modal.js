@@ -12,10 +12,11 @@ function renderFormOptions(selTags, selCat) {
 function renderModalSubs() {
   $('#f-subtasks').innerHTML = modalSubs.length ? modalSubs.map((s, i) => `
     <div class="subtask-item${s.done ? ' done' : ''}">
-      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="modalToggleSub(${i}, this.checked)">
-      <input type="text" class="subtask-title" value="${escHtml(s.title)}"
+      <input type="checkbox" ${s.done ? 'checked' : ''} aria-label="标记子任务「${escHtml(s.title)}」已完成"
+        onchange="modalToggleSub(${i}, this.checked)">
+      <input type="text" class="subtask-title" value="${escHtml(s.title)}" aria-label="子任务标题"
         onchange="modalRenameSub(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-      <button type="button" class="subtask-del" title="删除" onclick="modalRemoveSub(${i})">×</button>
+      <button type="button" class="subtask-del" title="删除" aria-label="删除子任务「${escHtml(s.title)}」" onclick="modalRemoveSub(${i})">×</button>
     </div>`).join('') : '';
 }
 function modalAddSubtask() {

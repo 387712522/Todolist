@@ -9,19 +9,19 @@
 
 <!-- 自定义标题栏：品牌 + 窗口控制，可拖拽移动窗口、双击最大化 -->
 <div class="titlebar">
-  <div class="tb-title"><span class="tb-logo" aria-hidden="true"></span>Todo 清单<span class="tb-version" id="tbVersion" title="点击查看版本记录" onclick="showVersionInfo()">V1.0.8</span></div>
+  <div class="tb-title"><span class="tb-logo" aria-hidden="true"></span>Todo 清单<button type="button" class="tb-version" id="tbVersion" title="点击查看版本记录" aria-label="查看版本记录" onclick="showVersionInfo()">V1.0.9</button></div>
   <div class="tb-controls">
-    <button class="tb-btn" id="btnTheme" title="切换主题" onclick="toggleTheme()">
+    <button class="tb-btn" id="btnTheme" title="切换主题" aria-label="切换主题" onclick="toggleTheme()">
       <svg class="ico-moon" viewBox="0 0 12 12" aria-hidden="true"><path d="M10.2 7.3A4.6 4.6 0 0 1 4.7 1.8a4.6 4.6 0 1 0 5.5 5.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
       <svg class="ico-sun" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="6" y1="0.8" x2="6" y2="2"/><line x1="6" y1="10" x2="6" y2="11.2"/><line x1="0.8" y1="6" x2="2" y2="6"/><line x1="10" y1="6" x2="11.2" y2="6"/><line x1="2.3" y1="2.3" x2="3.2" y2="3.2"/><line x1="8.8" y1="8.8" x2="9.7" y2="9.7"/><line x1="2.3" y1="9.7" x2="3.2" y2="8.8"/><line x1="8.8" y1="3.2" x2="9.7" y2="2.3"/></g></svg>
     </button>
-    <button class="tb-btn" title="最小化" onclick="window.todoAPI.window.minimize()">
+    <button class="tb-btn" title="最小化" aria-label="最小化窗口" onclick="window.todoAPI.window.minimize()">
       <svg viewBox="0 0 12 12"><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
-    <button class="tb-btn" title="最大化/还原" onclick="window.todoAPI.window.maximize()">
+    <button class="tb-btn" title="最大化/还原" aria-label="最大化或还原窗口" onclick="window.todoAPI.window.maximize()">
       <svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
-    <button class="tb-btn tb-close" title="关闭" onclick="window.todoAPI.window.close()">
+    <button class="tb-btn tb-close" title="关闭" aria-label="关闭窗口" onclick="window.todoAPI.window.close()">
       <svg viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.3"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
   </div>
@@ -68,9 +68,9 @@
 
 <!-- 工具栏：搜索 / 数据菜单 / 新增任务（位于标题栏下方，靠右对齐，不再重复品牌） -->
 <div class="toolbar">
-  <input class="search" id="searchBox" placeholder="搜索标题 / 子任务 / 备注 / 进展…">
+  <input class="search" id="searchBox" aria-label="搜索任务" placeholder="搜索标题 / 子任务 / 备注 / 进展…">
   <div class="data-menu">
-    <button class="btn-ghost" id="dataMenuBtn">数据 ▾</button>
+    <button class="btn-ghost" id="dataMenuBtn" aria-haspopup="menu" aria-controls="dataDropdown" aria-expanded="false">数据 ▾</button>
     <div class="data-dropdown" id="dataDropdown" style="display:none">
       <button onclick="settings.exportExcel()">导出 Excel</button>
       <button onclick="settings.importExcel()">导入 Excel</button>
@@ -87,11 +87,11 @@
     <div class="list-wrap">
       <div class="list-menu" id="sideMenu"></div>
       <div class="list-main">
-        <input class="quick-add" id="quickAdd" placeholder="＋ 快速创建任务：输入标题，回车即创建（默认：急 · 截止今天）">
+        <input class="quick-add" id="quickAdd" aria-label="快速创建任务" placeholder="＋ 快速创建任务：输入标题，回车即创建（默认：急 · 截止今天）">
         <div class="list-toolbar" id="listToolbar">
           <div class="tb-group">
             <span class="tb-label">排序</span>
-            <select id="sortField">
+            <select id="sortField" aria-label="排序方式">
               <option value="">默认排序</option>
               <option value="createdAt">创建时间</option>
               <option value="dueDate">截止日期</option>
@@ -123,9 +123,9 @@
   <!-- 日历视图 -->
   <section class="view" id="view-cal">
     <div class="cal-head">
-      <button onclick="calNav(-1)">‹</button>
+      <button aria-label="上一个月" title="上一个月" onclick="calNav(-1)">‹</button>
       <h2 id="calTitle"></h2>
-      <button onclick="calNav(1)">›</button>
+      <button aria-label="下一个月" title="下一个月" onclick="calNav(1)">›</button>
       <button class="cal-today-btn" onclick="calToday()">今天</button>
       <span class="task-meta" id="noDueHint"></span>
     </div>
@@ -170,7 +170,7 @@
   <div class="modal">
     <div class="modal-head">
       <h2 id="modalTitle">新增任务</h2>
-      <button class="modal-close" title="关闭" onclick="closeModal()">×</button>
+      <button class="modal-close" title="关闭" aria-label="关闭弹窗" onclick="closeModal()">×</button>
     </div>
     <div class="form-row">
       <label>任务标题 *</label>
@@ -198,7 +198,7 @@
         <label>截止日期</label>
         <div class="due-wrap">
           <input type="text" id="f-due" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
-          <span class="due-ico">📅</span>
+          <span class="due-ico"><svg class="cal-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3.5" width="12" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M2 6.5h12M5.5 2v3M10.5 2v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span>
           <input type="datetime-local" class="due-pick" title="点选日期时间" onclick="duePickSync(this)" onchange="duePicked(this)">
         </div>
       </div>
@@ -245,7 +245,7 @@
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
     <span class="t">任务详情</span>
-    <button class="drawer-close" onclick="closeDrawer()">×</button>
+    <button class="drawer-close" aria-label="关闭任务详情" onclick="closeDrawer()">×</button>
   </div>
   <div id="d-body" style="display:flex;flex-direction:column;gap:18px;"></div>
   <div class="btns">
@@ -260,7 +260,7 @@
     <h2 id="miniTitle"></h2>
     <div class="form-row" id="miniMsg" style="font-size:13px;line-height:1.6"></div>
     <div class="form-row" id="miniInputRow" style="display:none">
-      <input type="text" id="miniInput" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 10px;font:inherit;color:var(--text);outline:none">
+      <input type="text" id="miniInput" aria-label="输入内容">
     </div>
     <div class="modal-foot" style="justify-content:flex-end">
       <button class="btn-ghost" id="miniCancel">取消</button>
@@ -274,7 +274,7 @@
   <div class="modal" style="width:420px">
     <div class="modal-head">
       <h2>版本记录</h2>
-      <button class="modal-close" title="关闭" onclick="closeVersionInfo()">×</button>
+      <button class="modal-close" title="关闭" aria-label="关闭版本记录" onclick="closeVersionInfo()">×</button>
     </div>
     <div id="verList" class="ver-list"></div>
   </div>

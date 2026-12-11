@@ -4,7 +4,7 @@ function renderQuad() {
   const doneCount = state.tasks.length - open.length;
   const quads = ['急', '高', '中', '低'];
   /* 象限标题/边框色用"文字变体"令牌：小号非加粗标题需 4.5:1（accessibility.md） */
-  const colorVar = { '急': 'danger-text', '高': 'high-text', '中': 'accent', '低': 'text-2' };
+  const colorVar = { '急': 'pri-urgent-fg', '高': 'pri-high-fg', '中': 'pri-mid-fg', '低': 'pri-low-fg' };
   $('#quadGrid').innerHTML = quads.map(q => {
     const items = open.filter(t => t.priority === q).sort(sortTasks);
     return `
@@ -19,7 +19,7 @@ function renderQuad() {
                  onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
           <span class="status-dot st-${t.status}" style="height:16px;width:3px"></span>
           <span>${escHtml(t.title)}</span>
-          ${t.dueDate ? `<span class="due">📅 ${fmtDue(t.dueDate)}</span>` : ''}
+          ${t.dueDate ? `<span class="due">${calIcon} ${fmtDue(t.dueDate)}</span>` : ''}
         </div>`).join('') : `<div class="quad-empty">拖拽任务到这里</div>`}
     </div>`;
   }).join('');

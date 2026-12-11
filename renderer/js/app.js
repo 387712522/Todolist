@@ -136,7 +136,7 @@ function drawerEditHTML(t) {
         <label>截止日期</label>
         <div class="due-wrap">
           <input type="text" id="e-due" value="${toTextDT(t.dueDate)}" placeholder="YYYY/MM/DD HH:MM（可留空）" maxlength="16">
-          <span class="due-ico">📅</span>
+          <span class="due-ico">${calIcon}</span>
           <input type="datetime-local" class="due-pick" title="点选日期时间" onclick="duePickSync(this)" onchange="duePicked(this)">
         </div>
       </div>
@@ -274,9 +274,14 @@ async function drawerSubDone(taskId, subId, done) {
 $('#dataMenuBtn').addEventListener('click', e => {
   e.stopPropagation();
   const dd = $('#dataDropdown');
-  dd.style.display = dd.style.display === 'none' ? '' : 'none';
+  const open = dd.style.display === 'none';
+  dd.style.display = open ? '' : 'none';
+  $('#dataMenuBtn').setAttribute('aria-expanded', String(open));
 });
-document.addEventListener('click', () => { $('#dataDropdown').style.display = 'none'; });
+document.addEventListener('click', () => {
+  $('#dataDropdown').style.display = 'none';
+  $('#dataMenuBtn').setAttribute('aria-expanded', 'false');
+});
 
 /* ---------- 主题：默认跟随系统外观，手动切换后记住覆盖 ---------- */
 function applyTheme(theme) {

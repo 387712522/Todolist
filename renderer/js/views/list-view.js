@@ -86,9 +86,11 @@ function subRowsHTML(t) {
       <div class="task-row subtask-row${s.done ? ' sub-done' : ''}">
         <span class="sub-guide"></span>
         <input type="checkbox" class="task-check" ${s.done ? 'checked' : ''}
-               title="勾选表示子任务已完成" onclick="event.stopPropagation();toggleSubDone(${t.id}, ${s.id}, this.checked)">
+               title="勾选表示子任务已完成" aria-label="标记子任务「${escHtml(s.title)}」已完成"
+               onclick="event.stopPropagation();toggleSubDone(${t.id}, ${s.id}, this.checked)">
         <span class="task-title ${s.done ? 'done' : ''}">${escHtml(s.title)}</span>
-        <button class="icon-btn sub-del" data-tip="删除子任务" onclick="event.stopPropagation();delSubtask(${t.id}, ${s.id})">
+        <button class="icon-btn sub-del" data-tip="删除子任务" aria-label="删除子任务「${escHtml(s.title)}」"
+                onclick="event.stopPropagation();delSubtask(${t.id}, ${s.id})">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
           </svg>
@@ -102,8 +104,10 @@ function renderTaskRows(arr, sorted = false) {
     const subs = t.subtasks || [];
     const doneN = subs.filter(s => s.done).length;
     const arrow = subs.length
-      ? `<span class="sub-arrow ${expandedSub.has(t.id) ? 'open' : ''}" title="展开/折叠子任务"
-           onclick="event.stopPropagation();toggleSub(${t.id})">${chevron(false)}</span>`
+      ? `<button type="button" class="sub-arrow ${expandedSub.has(t.id) ? 'open' : ''}" title="展开/折叠子任务"
+           aria-label="展开或折叠子任务" aria-expanded="${expandedSub.has(t.id)}"
+           onclick="event.stopPropagation();toggleSub(${t.id})"
+           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();toggleSub(${t.id})}">${chevron(false)}</button>`
       : '<span class="sub-arrow none"></span>';
     const count = subs.length
       ? `<span class="sub-count" title="子任务完成进度">${doneN}/${subs.length}</span>` : '';
@@ -111,21 +115,22 @@ function renderTaskRows(arr, sorted = false) {
       <div class="task-row bg-${t.priority}" onclick="openDrawer(${t.id})">
         ${arrow}
         <input type="checkbox" class="task-check" ${t.status === '已完成' ? 'checked' : ''}
-               title="勾选表示已完成" onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
+               title="勾选表示已完成" aria-label="标记任务「${escHtml(t.title)}」已完成"
+               onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
         <span class="status-dot st-${t.status}" title="${t.status}"></span>
         <span class="task-title ${t.status === '已完成' ? 'done' : ''}">${escHtml(t.title)}</span>
         ${count}
         ${t.status !== '已完成' && t.dueDate && t.dueDate < nowStr() ? '<span class="overdue-badge">逾期</span>' : ''}
         <span class="pri-badge pri-${t.priority}" title="重要程度：${t.priority}">${t.priority}</span>
-        ${t.dueDate ? `<span class="task-meta ${t.status !== '已完成' && t.dueDate < nowStr() ? 'overdue' : ''}">📅 ${fmtDue(t.dueDate)}</span>` : ''}
+        ${t.dueDate ? `<span class="task-meta ${t.status !== '已完成' && t.dueDate < nowStr() ? 'overdue' : ''}">${calIcon} ${fmtDue(t.dueDate)}</span>` : ''}
         <span class="row-chips">${t.tags.map(tag => `<span class="chip tag">${escHtml(tag)}</span>`).join('')}${t.category ? `<span class="chip cat">${escHtml(t.category)}</span>` : ''}</span>
         <div class="row-icons">
-          <button class="icon-btn" data-tip="编辑" onclick="event.stopPropagation();openModal(${t.id})">
+          <button class="icon-btn" data-tip="编辑" aria-label="编辑任务「${escHtml(t.title)}」" onclick="event.stopPropagation();openModal(${t.id})">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
             </svg>
           </button>
-          <button class="icon-btn del" data-tip="删除" onclick="event.stopPropagation();trashTask(${t.id})">
+          <button class="icon-btn del" data-tip="删除" aria-label="删除任务「${escHtml(t.title)}」" onclick="event.stopPropagation();trashTask(${t.id})">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/>
               <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
@@ -181,7 +186,7 @@ async function renderList() {
         <span class="status-dot st-${t.status}" title="${t.status}"></span>
         <span class="task-title">${escHtml(t.title)}</span>
         <span class="pri-badge pri-${t.priority}">${t.priority}</span>
-        ${t.dueDate ? `<span class="task-meta">📅 ${fmtDue(t.dueDate)}</span>` : ''}
+        ${t.dueDate ? `<span class="task-meta">${calIcon} ${fmtDue(t.dueDate)}</span>` : ''}
         <span class="chip cat">${escHtml(t.category)}</span>
         <span class="task-meta">删除于 ${t.deletedAt || '-'}</span>
         <div class="row-actions">

@@ -48,6 +48,11 @@ function duePickSync(picker) {
     .match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[ T](\d{1,2}):(\d{1,2})/);
   picker.value = m ? `${m[1]}-${pad(m[2])}-${pad(m[3])}T${pad(m[4])}:${pad(m[5])}` : '';
 }
+/* 统一的单色线性日历图标：替代彩色 emoji，和其余图标保持同一视觉语言 */
+const calIcon = `<svg class="cal-ico" viewBox="0 0 16 16" aria-hidden="true">
+  <rect x="2" y="3.5" width="12" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/>
+  <path d="M2 6.5h12M5.5 2v3M10.5 2v3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+</svg>`;
 /* 任务行日期显示格式：年/月/日 时:分（如 2026/11/30 23:59） */
 const fmtDue = v => {
   if (!v) return '';
@@ -67,8 +72,9 @@ function mselRender(id, options, selected) {
     </button>
     <div class="msel-list" id="${id}-list" style="display:none" onclick="event.stopPropagation()">
       ${options.length ? options.map(o => `
-        <div class="msel-opt${selected.includes(o) ? ' on' : ''}" data-v="${escHtml(o)}"
-          onclick="mselPick('${id}', this.dataset.v)">${escHtml(o)}</div>`).join('')
+        <button type="button" class="msel-opt${selected.includes(o) ? ' on' : ''}" data-v="${escHtml(o)}"
+          aria-pressed="${selected.includes(o)}"
+          onclick="mselPick('${id}', this.dataset.v)">${escHtml(o)}</button>`).join('')
       : '<div class="msel-empty">暂无标签，可在侧栏新建</div>'}
     </div>`;
   mselLabel(id);
@@ -92,15 +98,21 @@ function mselPick(id, v) {
   const arr = _msel[id];
   const i = arr.indexOf(v);
   if (i >= 0) arr.splice(i, 1); else arr.push(v);
-  document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o =>
-    o.classList.toggle('on', arr.includes(o.dataset.v)));
+  document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o => {
+    const on = arr.includes(o.dataset.v);
+    o.classList.toggle('on', on);
+    o.setAttribute('aria-pressed', String(on));
+  });
   mselLabel(id);
 }
 /* 点击胶囊尾部 × 移除该标签 */
 function mselRemove(id, v) {
   _msel[id] = _msel[id].filter(x => x !== v);
-  document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o =>
-    o.classList.toggle('on', _msel[id].includes(o.dataset.v)));
+  document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o => {
+    const on = _msel[id].includes(o.dataset.v);
+    o.classList.toggle('on', on);
+    o.setAttribute('aria-pressed', String(on));
+  });
   mselLabel(id);
 }
 function mselValues(id) { return [...(_msel[id] || [])]; }
