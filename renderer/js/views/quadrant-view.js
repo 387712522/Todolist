@@ -15,14 +15,14 @@ function renderQuad() {
         <span class="quad-badge">${items.length}${doneCount ? ` · 已完成 ${doneCount}` : ''}</span></div>
       ${items.length ? items.map(t => `
         <div class="quad-item" draggable="true" ondragstart="quadDragStart(event,${t.id})" onclick="openModal(${t.id})">
-          <input type="checkbox" class="task-check" title="勾选表示已完成"
-                 onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
+          <div class="glass-check-slot" data-glass-check data-checked="${t.status === '已完成'}" data-fn="toggleDone" data-args='${JSON.stringify([t.id])}' data-size="sm" data-title="勾选表示已完成"></div>
           <span class="status-dot st-${t.status}" style="height:16px;width:3px"></span>
           <span>${escHtml(t.title)}</span>
           ${t.dueDate ? `<span class="due">📅 ${fmtDue(t.dueDate)}</span>` : ''}
         </div>`).join('') : `<div class="quad-empty">拖拽任务到这里</div>`}
     </div>`;
   }).join('');
+  window.mountGlassChecks?.();
 }
 function quadDragStart(e, id) { e.dataTransfer.setData('text/plain', id); }
 function quadDragOver(e, el) { e.preventDefault(); el.classList.add('dragover'); }

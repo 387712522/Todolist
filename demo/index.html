@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Todo 清单 — UI Demo</title>
+<link rel="stylesheet" href="../renderer/assets/glass.css">
 <style>
   :root {
     color-scheme: light;
@@ -133,6 +134,22 @@
   .nav-item svg { width: 21px; height: 21px; }
   .nav-item:hover { background: var(--fill-1); color: var(--text); }
   .nav-item.active { background: var(--accent-bg); color: var(--accent); }
+  /* 磨砂玻璃图标导航：未分层样式，优先于 Tailwind 工具层 */
+  #navTabs .glass-nav {
+    position: relative;
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-2);
+  }
+  #navTabs .glass-nav svg { width: 21px; height: 21px; }
+  #navTabs .glass-nav.active { --glass-tint: #b7e2f2; color: var(--accent); }
+  #navTabs .glass-nav::after {
+    content: attr(data-tip); position: absolute; left: 54px; top: 50%;
+    transform: translateY(-50%); background: var(--text); color: var(--bg);
+    padding: 5px 12px; border-radius: 6px; font-size: 12px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 50;
+  }
+  #navTabs .glass-nav:hover::after, #navTabs .glass-nav:focus-visible::after { opacity: 1; }
   .nav-item::after {
     content: attr(data-tip); position: absolute; left: 54px; top: 50%;
     transform: translateY(-50%); background: var(--text); color: var(--bg);
@@ -669,13 +686,55 @@
   }
   .chart-box svg text { fill: var(--text-2); }
   :root[data-theme="dark"] .stat-bar[data-kind="created"] { fill: var(--accent); }
+
+  /* 全界面磨砂玻璃（与侧栏四枚图标按钮同一套 Kit GlassLayer） */
+  :root { --glass-surface: rgba(255,255,255,.82); }
+  :root[data-theme="dark"] { --glass-surface: rgba(30,32,35,.86); }
+  .tb-glass-slot { display: inline-flex; }
+  .glass-ctl {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    color: var(--text-2); border-radius: 8px; font: inherit;
+  }
+  .glass-ctl:hover { color: var(--text); }
+  .glass-ctl svg { width: 16px; height: 16px; }
+  .glass-ctl[data-tip]::after {
+    content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%;
+    transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 4px 9px; border-radius: 6px; font-size: 11px; white-space: nowrap;
+    opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 80;
+  }
+  .glass-ctl[data-tip]:hover::after, .glass-ctl[data-tip]:focus-visible::after { opacity: 1; }
+  :root[data-theme="dark"] .glass-nav, :root[data-theme="dark"] .glass-ctl { --glass-tint: #2b3138; }
+  :root[data-theme="dark"] .glass-nav.active { --glass-tint: #17333d; }
+  :root[data-theme="dark"] .primary-glass { --glass-tint: #1d5f74; color: #ffffff; }
+  :root[data-theme="dark"] .danger-glass { --glass-tint: #5a2527; color: #ff8580; }
+  :root[data-theme="dark"] .tb-glass.tb-close:hover { --glass-tint: #5a2527; color: #ff8580; }
+  #glass-primary button { color: #05303C !important; }
+  #glass-primary button:not([data-glass-ready]) { background-color: var(--accent-solid); }
+  :root[data-theme="dark"] #glass-primary button { color: #ffffff !important; }
+  :root[data-theme="dark"] #glass-primary button:not([data-glass-ready]) { background-color: #26788F; }
+  .tb-glass { width: 28px; height: 28px; border-radius: 6px; }
+  .tb-glass svg { width: 12px; height: 12px; }
+  .tb-glass.tb-close:hover { --glass-tint: #ffd7d7; color: #c22525; }
+  .close-glass { width: 28px; height: 28px; border-radius: 6px; font-size: 19px; line-height: 1; }
+  .close-glass svg { width: 16px; height: 16px; }
+  .glass-text { height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600; }
+  .primary-glass { --glass-tint: #a8dff0; color: #05303C; }
+  .danger-glass { --glass-tint: #ffd9d9; color: #c22525; }
+  .cal-glass { width: auto; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 6px; }
+  .menu-glass { width: 100%; height: auto; padding: 7px 12px; justify-content: flex-start; font-weight: 400; font-size: 13px; border-radius: 6px; }
+  .tb-chip, .tb-dir, .list-menu button, .range-switch button { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .modal, .drawer, .day-pop, .data-dropdown, .toast {
+    background-color: var(--glass-surface) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(1.35); backdrop-filter: blur(18px) saturate(1.35);
+  }
 </style>
 </head>
 <body>
 
 <aside class="sidebar">
   <div class="logo-mark" aria-hidden="true"></div>
-  <nav id="navTabs" style="display:flex;flex-direction:column;gap:6px;align-items:center;">
+  <nav id="navTabs" style="display:flex;flex-direction:column;gap:8px;align-items:center;">
     <button class="nav-item active" data-view="list" data-tip="列表" aria-label="列表">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/>
@@ -719,7 +778,7 @@
       <svg class="ico-moon" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><path d="M10.2 7.3A4.6 4.6 0 0 1 4.7 1.8a4.6 4.6 0 1 0 5.5 5.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
       <svg class="ico-sun" viewBox="0 0 12 12" width="14" height="14" aria-hidden="true"><circle cx="6" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="6" y1="0.8" x2="6" y2="2"/><line x1="6" y1="10" x2="6" y2="11.2"/><line x1="0.8" y1="6" x2="2" y2="6"/><line x1="10" y1="6" x2="11.2" y2="6"/><line x1="2.3" y1="2.3" x2="3.2" y2="3.2"/><line x1="8.8" y1="8.8" x2="9.7" y2="9.7"/><line x1="2.3" y1="9.7" x2="3.2" y2="8.8"/><line x1="8.8" y1="3.2" x2="9.7" y2="2.3"/></g></svg>
     </button>
-    <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>
+    <div id="glass-primary"><button class="btn-primary" onclick="openModal()">＋ 新增任务</button></div>
   </div>
 </header>
 
@@ -2127,5 +2186,6 @@ function toggleTheme() {
 function renderAll() { renderMenu(); renderList(); renderQuad(); renderCal(); }
 renderAll();
 </script>
+<script src="../renderer/glass-bundle.js"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <title>Todo 清单</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="assets/glass.css">
 </head>
 <body>
 
@@ -11,25 +12,16 @@
 <div class="titlebar">
   <div class="tb-title"><span class="tb-logo" aria-hidden="true"></span>Todo 清单<span class="tb-version" id="tbVersion" title="点击查看版本记录" onclick="showVersionInfo()">V1.0.8</span></div>
   <div class="tb-controls">
-    <button class="tb-btn" id="btnTheme" title="切换主题" onclick="toggleTheme()">
-      <svg class="ico-moon" viewBox="0 0 12 12" aria-hidden="true"><path d="M10.2 7.3A4.6 4.6 0 0 1 4.7 1.8a4.6 4.6 0 1 0 5.5 5.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
-      <svg class="ico-sun" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.2"/><g stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="6" y1="0.8" x2="6" y2="2"/><line x1="6" y1="10" x2="6" y2="11.2"/><line x1="0.8" y1="6" x2="2" y2="6"/><line x1="10" y1="6" x2="11.2" y2="6"/><line x1="2.3" y1="2.3" x2="3.2" y2="3.2"/><line x1="8.8" y1="8.8" x2="9.7" y2="9.7"/><line x1="2.3" y1="9.7" x2="3.2" y2="8.8"/><line x1="8.8" y1="3.2" x2="9.7" y2="2.3"/></g></svg>
-    </button>
-    <button class="tb-btn" title="最小化" onclick="window.todoAPI.window.minimize()">
-      <svg viewBox="0 0 12 12"><line x1="1.5" y1="6" x2="10.5" y2="6" stroke="currentColor" stroke-width="1.3"/></svg>
-    </button>
-    <button class="tb-btn" title="最大化/还原" onclick="window.todoAPI.window.maximize()">
-      <svg viewBox="0 0 12 12"><rect x="2" y="2" width="8" height="8" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
-    </button>
-    <button class="tb-btn tb-close" title="关闭" onclick="window.todoAPI.window.close()">
-      <svg viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.3"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.3"/></svg>
-    </button>
+    <div id="glass-tb-theme" class="tb-glass-slot"></div>
+    <div id="glass-tb-min" class="tb-glass-slot"></div>
+    <div id="glass-tb-max" class="tb-glass-slot"></div>
+    <div id="glass-tb-close" class="tb-glass-slot"></div>
   </div>
 </div>
 <div class="app-body">
 
 <aside class="sidebar">
-  <nav id="navTabs" style="display:flex;flex-direction:column;gap:6px;align-items:center;margin-top:4px;">
+  <nav id="navTabs" style="display:flex;flex-direction:column;gap:8px;align-items:center;margin-top:4px;">
     <button class="nav-item active" data-view="list" data-tip="列表" aria-label="列表">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <line x1="9" y1="6" x2="21" y2="6"/><line x1="9" y1="12" x2="21" y2="12"/><line x1="9" y1="18" x2="21" y2="18"/>
@@ -70,15 +62,9 @@
 <div class="toolbar">
   <input class="search" id="searchBox" placeholder="搜索标题 / 子任务 / 备注 / 进展…">
   <div class="data-menu">
-    <button class="btn-ghost" id="dataMenuBtn">数据 ▾</button>
-    <div class="data-dropdown" id="dataDropdown" style="display:none">
-      <button onclick="settings.exportExcel()">导出 Excel</button>
-      <button onclick="settings.importExcel()">导入 Excel</button>
-      <button onclick="settings.exportJSON()">导出 JSON 备份</button>
-      <button onclick="settings.importJSON()">导入 JSON 备份</button>
-    </div>
+    <div id="glass-data-menu" class="glass-select-host" data-glass-select data-id="data-menu" data-label="" data-placeholder="数据" data-options='[{"value":"export-xlsx","label":"导出 Excel"},{"value":"import-xlsx","label":"导入 Excel"},{"value":"export-json","label":"导出 JSON 备份"},{"value":"import-json","label":"导入 JSON 备份"}]'></div>
   </div>
-  <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>
+  <div id="glass-primary"><button class="btn-primary" onclick="openModal()">＋ 新增任务</button></div>
 </div>
 
 <main>
@@ -91,21 +77,12 @@
         <div class="list-toolbar" id="listToolbar">
           <div class="tb-group">
             <span class="tb-label">排序</span>
-            <select id="sortField">
-              <option value="">默认排序</option>
-              <option value="createdAt">创建时间</option>
-              <option value="dueDate">截止日期</option>
-              <option value="priority">重要程度</option>
-            </select>
+            <div id="glass-sortField" class="glass-select-host" data-glass-select data-id="sortField" data-label="" data-options='[{"value":"","label":"默认排序"},{"value":"createdAt","label":"创建时间"},{"value":"dueDate","label":"截止日期"},{"value":"priority","label":"重要程度"}]' data-value=""></div>
             <button class="tb-dir" id="sortDir">↑ 升序</button>
           </div>
           <div class="tb-group">
             <span class="tb-label">重要程度</span>
-            <button class="tb-chip on" data-pri="all">全部</button>
-            <button class="tb-chip" data-pri="急">急</button>
-            <button class="tb-chip" data-pri="高">高</button>
-            <button class="tb-chip" data-pri="中">中</button>
-            <button class="tb-chip" data-pri="低">低</button>
+            <div id="glass-pri-chips" class="pri-chips"></div>
           </div>
         </div>
         <span class="count" id="listCount"></span>
@@ -123,10 +100,10 @@
   <!-- 日历视图 -->
   <section class="view" id="view-cal">
     <div class="cal-head">
-      <button onclick="calNav(-1)">‹</button>
+      <div id="glass-cal-prev"></div>
       <h2 id="calTitle"></h2>
-      <button onclick="calNav(1)">›</button>
-      <button class="cal-today-btn" onclick="calToday()">今天</button>
+      <div id="glass-cal-next"></div>
+      <div id="glass-cal-today"></div>
       <span class="task-meta" id="noDueHint"></span>
     </div>
     <div class="cal-grid" id="calGrid"></div>
@@ -170,7 +147,7 @@
   <div class="modal">
     <div class="modal-head">
       <h2 id="modalTitle">新增任务</h2>
-      <button class="modal-close" title="关闭" onclick="closeModal()">×</button>
+      <div id="glass-modal-close"></div>
     </div>
     <div class="form-row">
       <label>任务标题 *</label>
@@ -181,18 +158,13 @@
       <div id="f-subtasks" class="subtask-list"></div>
       <div class="subtask-add">
         <input type="text" id="f-subtitle" maxlength="100" placeholder="添加子任务，回车确认">
-        <button type="button" class="subtask-add-btn" onclick="modalAddSubtask()">＋</button>
+        <div id="glass-subtask-add"></div>
       </div>
     </div>
     <div class="form-3col">
       <div class="form-row">
         <label>重要程度</label>
-        <select id="f-priority">
-          <option>急</option>
-          <option>高</option>
-          <option>中</option>
-          <option>低</option>
-        </select>
+        <div id="glass-f-priority" class="glass-select-host" data-glass-select data-id="f-priority" data-label="" data-options='[{"value":"急","label":"急"},{"value":"高","label":"高"},{"value":"中","label":"中"},{"value":"低","label":"低"}]' data-value="中"></div>
       </div>
       <div class="form-row">
         <label>截止日期</label>
@@ -204,12 +176,7 @@
       </div>
       <div class="form-row">
         <label>任务状态</label>
-        <select id="f-status">
-          <option>未开始</option>
-          <option>进行中</option>
-          <option>挂起</option>
-          <option>已完成</option>
-        </select>
+        <div id="glass-f-status" class="glass-select-host" data-glass-select data-id="f-status" data-label="" data-options='[{"value":"未开始","label":"未开始"},{"value":"进行中","label":"进行中"},{"value":"挂起","label":"挂起"},{"value":"已完成","label":"已完成"}]' data-value="未开始"></div>
       </div>
     </div>
     <div class="form-2col">
@@ -219,7 +186,7 @@
       </div>
       <div class="form-row">
         <label>任务分类</label>
-        <select id="f-category"></select>
+        <div id="glass-f-category" class="glass-select-host" data-glass-select data-id="f-category" data-label="" data-options='[]' data-value=""></div>
       </div>
     </div>
     <div class="form-row">
@@ -231,10 +198,10 @@
       <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
     </div>
     <div class="modal-foot">
-      <button class="btn-danger" id="btnDelete" style="display:none" onclick="deleteTask()">删除</button>
+      <div id="glass-modal-delete"></div>
       <div class="right">
-        <button class="btn-ghost" onclick="closeModal()">取消</button>
-        <button class="btn-primary" onclick="saveTask()">保存</button>
+        <div id="glass-modal-cancel"></div>
+        <div id="glass-modal-save"></div>
       </div>
     </div>
   </div>
@@ -245,12 +212,12 @@
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
     <span class="t">任务详情</span>
-    <button class="drawer-close" onclick="closeDrawer()">×</button>
+    <div id="glass-drawer-close"></div>
   </div>
   <div id="d-body" style="display:flex;flex-direction:column;gap:18px;"></div>
   <div class="btns">
-    <button class="btn-ghost" onclick="closeDrawer()">取消</button>
-    <button class="btn-primary" id="d-action" onclick="drawerAction()">编辑</button>
+    <div id="glass-drawer-cancel"></div>
+    <div id="glass-drawer-action"></div>
   </div>
 </aside>
 
@@ -274,7 +241,7 @@
   <div class="modal" style="width:420px">
     <div class="modal-head">
       <h2>版本记录</h2>
-      <button class="modal-close" title="关闭" onclick="closeVersionInfo()">×</button>
+      <div id="glass-version-close"></div>
     </div>
     <div id="verList" class="ver-list"></div>
   </div>
@@ -293,5 +260,6 @@
 <script src="js/views/stat-view.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/app.js"></script>
+<script src="glass-bundle.js"></script>
 </body>
 </html>

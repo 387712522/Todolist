@@ -130,6 +130,7 @@ body {
   height: 44px; flex-shrink: 0; display: flex; align-items: center;
   justify-content: space-between; background: var(--bg);
   -webkit-app-region: drag; user-select: none; padding-left: 14px;
+  position: relative; z-index: 30;
 }
 .tb-title {
   display: flex; align-items: center; gap: 10px;
@@ -139,7 +140,7 @@ body {
   width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
   background: url('../assets/app-icon.png') center / cover no-repeat;
 }
-.tb-controls { display: flex; height: 100%; -webkit-app-region: no-drag; }
+.tb-controls { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 12px; -webkit-app-region: no-drag; }
 /* 版本号徽标：品牌旁小字，可点击查看版本记录 */
 .tb-version {
   font-size: 11px; font-weight: 600; color: var(--accent);
@@ -170,6 +171,7 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   width: 64px; background: var(--bg);
   display: flex; flex-direction: column; align-items: center;
   padding: 14px 0; gap: 6px; flex-shrink: 0;
+  position: relative; z-index: 20;
 }
 .logo-mark {
   width: 36px; height: 36px; border-radius: 10px; margin-bottom: 18px;
@@ -189,6 +191,27 @@ button { font: inherit; cursor: pointer; border: none; background: none; }
   opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 50;
 }
 .nav-item:hover::after, .nav-item:focus-visible::after { opacity: 1; }
+
+/* 磨砂玻璃图标导航（Kit 的 GlassLayer 挂载点）：未分层样式，优先于工具层 */
+#navTabs .glass-nav {
+  position: relative;
+  width: 44px; height: 44px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-2);
+}
+#navTabs .glass-nav svg { width: 21px; height: 21px; }
+#navTabs .glass-nav.active {
+  /* Kit 认可的染色变量：clear 玻璃染成选中蓝，切换时不重建玻璃层 */
+  --glass-tint: #b7e2f2;
+  color: var(--accent);
+}
+#navTabs .glass-nav::after {
+  content: attr(data-tip); position: absolute; left: 54px; top: 50%;
+  transform: translateY(-50%); background: var(--text); color: var(--bg);
+  padding: 5px 12px; border-radius: 6px; font-size: 12px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 50;
+}
+#navTabs .glass-nav:hover::after, #navTabs .glass-nav:focus-visible::after { opacity: 1; }
 
 .page { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 
@@ -230,15 +253,22 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
   width: 150px; flex-shrink: 0; background: var(--bg);
   border: 1px solid var(--border); border-radius: var(--radius); padding: 8px;
   display: flex; flex-direction: column; gap: 2px;
+  position: relative; isolation: isolate;
 }
-.list-menu button {
-  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
-  border-radius: 6px; color: var(--text); text-align: left;
+/* LiquidGlass Tabs 风格：菜单容器为 radiogroup，选中项由 GlassLens 滑动玻璃覆盖 */
+.glass-menu { display: flex; flex-direction: column; gap: 2px; position: relative; isolation: isolate; }
+.glass-menu-item {
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border-radius: 6px; color: var(--text); text-align: left; width: 100%;
 }
-.list-menu button:hover { background: var(--fill-1); }
-.list-menu button.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
-.list-menu .cnt { margin-left: auto; font-size: 12px; color: var(--text-2); }
-.list-menu button.active .cnt { color: var(--accent); }
+.glass-menu-item:hover { color: var(--text); }
+.glass-menu-item.active { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.glass-menu-highlight { position: absolute; inset: 0; border-radius: 6px; background: var(--accent-bg); }
+.glass-menu-item > span, .glass-menu-item .glass-menu-label { position: relative; z-index: 20; }
+:root[data-theme="dark"] .glass-menu-item.active { background: rgba(86,201,220,.16); }
+:root[data-theme="dark"] .glass-menu-highlight { background: rgba(86,201,220,.16); }
+.glass-menu-item .cnt { margin-left: auto; font-size: 12px; color: var(--text-2); }
+.glass-menu-item.active .cnt { color: var(--accent); }
 .add-btn {
   width: 26px; border-radius: 6px; color: var(--text-2);
   font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center;
@@ -308,7 +338,9 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 }
 .task-row:last-child { border-bottom: none; }
 .task-row:hover { background: var(--fill-soft); }
-.task-check { width: 16px; height: 16px; accent-color: #30a46c; cursor: pointer; flex-shrink: 0; margin: 0; }
+/* 勾选框挂载点：承载 Kit LiquidGlass Checkbox，保留原 task-check 的占位与对齐 */
+.glass-check-slot { display: inline-flex; align-items: center; flex-shrink: 0; overflow: visible; }
+.glass-check-slot-inner { display: inline-flex; align-items: center; overflow: visible; transform: scale(.82); transform-origin: center; }
 .status-dot { width: 4px; height: 22px; border-radius: 2px; flex-shrink: 0; }
 .st-未开始 { background: var(--text-2); }
 .st-进行中 { background: var(--mid); }
@@ -381,15 +413,15 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 }
 .subtask-item .subtask-del:hover { background: var(--tint-danger); color: var(--danger-text); }
 .subtask-empty { font-size: var(--fs-callout); color: var(--text-2); padding: 4px 2px; }
-.subtask-add { display: flex; gap: 6px; }
+.subtask-add { display: flex; gap: 8px; align-items: center; }
 .subtask-add input {
-  flex: 1; height: 30px; border: 1px dashed var(--border); border-radius: var(--radius);
-  padding: 0 10px; font: inherit; font-size: 13px; color: var(--text); outline: none; background: var(--bg-page);
+  flex: 1; height: 36px; border: 1px dashed var(--border); border-radius: var(--radius);
+  padding: 0 12px; font: inherit; font-size: 13px; color: var(--text); outline: none; background: var(--bg-page);
 }
 .subtask-add input:focus { border-color: var(--accent); border-style: solid; background: #fff; }
 .subtask-add-btn {
-  width: 30px; height: 30px; flex-shrink: 0; border: 1px solid var(--border);
-  border-radius: var(--radius); color: var(--text-2); font-size: 15px;
+  width: 36px; height: 36px; flex-shrink: 0; border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text-2); font-size: 16px;
 }
 .subtask-add-btn:hover { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
 .row-icons { display: flex; gap: 4px; flex-shrink: 0; }
@@ -517,7 +549,11 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 .day-pop-empty { padding: 18px; text-align: center; color: var(--text-2); font-size: 13px; }
 
 /* ===== 标签多选下拉组件 ===== */
-.msel { position: relative; }
+.msel { position: relative; width: 100%; }
+/* LiquidGlass 标签多选触发器：与 GlassSelect 触发器同尺寸 */
+.msel [data-glass-host] { height: 36px !important; padding: 0 12px !important; font-size: 13px !important; width: 100% !important; }
+.msel .msel-tags { flex: 1; display: flex; flex-wrap: wrap; gap: 3px; align-items: center; overflow: hidden; }
+[data-glass-popup] [role="menuitemcheckbox"] { height: 32px !important; padding-left: 12px !important; padding-right: 12px !important; font-size: 13px !important; white-space: nowrap !important; }
 .msel-btn {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
   padding: 7px 10px; border: 1px solid var(--border); border-radius: var(--radius);
@@ -589,20 +625,22 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
   border-radius: 6px; color: var(--text-2); font-size: 18px; flex-shrink: 0;
 }
 .modal-close:hover { background: var(--fill-1); color: var(--text); }
-.form-row { margin-bottom: var(--sp-3); }
-.form-row label { display: block; font-size: var(--fs-body); color: var(--text-2); margin-bottom: 6px; }
+.form-row { margin-bottom: 14px; }
+.form-row label { display: block; font-size: var(--fs-body); color: var(--text); font-weight: 600; margin-bottom: 8px; }
 .form-row input[type=text], .form-row input[type=datetime-local], .form-row select, .form-row textarea,
 .form-row input[type=date] {
-  width: 100%; border: 1px solid var(--border); border-radius: var(--radius);
-  padding: 7px 10px; font: inherit; font-size: 13px; color: var(--text);
+  width: 100%; height: 36px; border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px 12px; font: inherit; font-size: 13px; color: var(--text);
   background: var(--bg); outline: none;
 }
 .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
   border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring);
 }
-.form-row textarea { height: 72px; resize: vertical; }
-.form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.form-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.form-row textarea { height: 84px; min-height: 84px; resize: vertical; }
+.form-2col { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: start; }
+.form-3col { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; align-items: start; }
+/* 弹窗/抽屉内同一行的表单项跟随网格高度对齐 */
+.form-2col .form-row, .form-3col .form-row { margin-bottom: 0; }
 /* 截止日期：文本框可选中复制 + 右侧透明原生日期选择器 */
 .due-wrap { position: relative; }
 .due-wrap input[type=text] { padding-right: 28px; }
@@ -627,7 +665,7 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 .tag-pick { display: flex; flex-wrap: wrap; gap: 6px; }
 .tag-pick .chip { cursor: pointer; border: 1px solid transparent; }
 .tag-pick .chip.on { background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
-.modal-foot { display: flex; justify-content: space-between; margin-top: 22px; }
+.modal-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); }
 .modal-foot .right { display: flex; gap: 10px; }
 .btn-ghost { padding: 7px 16px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); }
 .btn-ghost:hover { background: var(--fill-1); }
@@ -645,18 +683,30 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 /* ===== 任务详情抽屉 ===== */
 .drawer-mask {
   position: fixed; inset: 0; background: var(--mask-drawer); z-index: 90;
-  opacity: 0; pointer-events: none; transition: opacity .2s;
+  opacity: 0; pointer-events: none; transition: opacity .28s ease;
 }
 .drawer-mask.show { opacity: 1; pointer-events: auto; }
 .drawer {
   position: fixed; top: 0; right: 0; width: 50vw; min-width: 480px; height: 100vh;
   background: var(--bg); border-left: 1px solid var(--border);
   box-shadow: -12px 0 32px rgba(0,0,0,.08); z-index: 91;
-  transform: translateX(105%); transition: transform .22s var(--ease-out);
+  transform: translateX(105%); opacity: 0;
+  transition: transform .34s var(--ease-out), opacity .26s ease, box-shadow .34s ease;
+  will-change: transform, opacity;
   padding: var(--sp-6) 28px; overflow: auto;
   display: flex; flex-direction: column; gap: var(--sp-5);
 }
-.drawer.show { transform: translateX(0); }
+.drawer.show {
+  transform: translateX(0); opacity: 1;
+  box-shadow: -16px 0 40px rgba(0,0,0,.12);
+}
+:root[data-theme="dark"] .drawer.show { box-shadow: -16px 0 40px rgba(0,0,0,.4); }
+/* 抽屉内容随面板入场：轻微上浮 + 淡入 */
+.drawer.show > * { animation: drawerContentIn .3s var(--ease-out) both; }
+@keyframes drawerContentIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .drawer .meta-row { display: flex; gap: 32px; border-top: 1px solid var(--border); padding-top: 12px; }
 .meta-item { display: flex; gap: 10px; align-items: flex-start; }
 .meta-icon {
@@ -685,8 +735,13 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 .drawer .sec-value { font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; }
 .remain { font-size: 14px; font-weight: 600; }
 .remain.ok { color: var(--accent); } .remain.warn { color: var(--high-text); } .remain.over { color: var(--danger-text); }
-.drawer .btns { margin-top: auto; display: flex; gap: 10px; }
-.drawer .btns .btn-ghost, .drawer .btns .btn-primary { flex: 1; height: 36px; }
+.drawer .btns { margin-top: auto; display: flex; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border); }
+.drawer .btns .btn-ghost, .drawer .btns .btn-primary { flex: 1; height: 36px; font-size: 14px; }
+.drawer .btns #glass-drawer-cancel, .drawer .btns #glass-drawer-action { flex: 1; display: flex; }
+.drawer .btns #glass-drawer-cancel .glass-text, .drawer .btns #glass-drawer-action .glass-text { flex: 1; width: 100%; height: 36px; font-size: 14px; }
+/* 抽屉编辑/保存按钮：改用 Kit GlassTextBtn，与取消按钮同一套玻璃引擎，悬停动态效果一致；未绘制玻璃时兜底主色底 */
+.drawer .btns #d-action:not([data-glass-ready]) { background-color: var(--accent-solid); color: var(--on-brand); }
+:root[data-theme="dark"] .drawer .btns #d-action:not([data-glass-ready]) { background-color: #26788F; color: #ffffff; }
 
 /* ===== 微交互与动效（motion.md：简短、精准、克制，仅用于不频繁的交互） ===== */
 /* 悬停/按压反馈的统一过渡：0.12s，避免背景色瞬间跳变 */
@@ -729,3 +784,129 @@ button, .nav-item, .task-row, .chip, .tb-chip, .cal-cell, .cal-task, .cal-more,
 /* 深色下 SVG 图表文字与柱色（CSS fill 覆盖内联属性） */
 .chart-box svg text { fill: var(--text-2); }
 :root[data-theme="dark"] .stat-bar[data-kind="created"] { fill: var(--accent); }
+
+/* ===== 全界面磨砂玻璃（与侧栏四枚图标按钮同一套 Kit GlassLayer） ===== */
+:root { --glass-surface: rgba(255,255,255,.82); --glass-input: rgba(255,255,255,.55); }
+:root[data-theme="dark"] { --glass-surface: rgba(30,32,35,.86); --glass-input: rgba(40,42,46,.55); }
+
+.tb-glass-slot { display: inline-flex; }
+.glass-ctl {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-2); border-radius: 8px; font: inherit;
+}
+.glass-ctl:hover { color: var(--text); }
+.glass-ctl svg { width: 16px; height: 16px; }
+.glass-ctl[data-tip]::after {
+  content: attr(data-tip); position: absolute; top: calc(100% + 8px); left: 50%;
+  transform: translateX(-50%); background: var(--text); color: var(--bg);
+  padding: 4px 9px; border-radius: 6px; font-size: 11px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity .15s .1s; z-index: 80;
+}
+.glass-ctl[data-tip]:hover::after, .glass-ctl[data-tip]:focus-visible::after { opacity: 1; }
+
+:root[data-theme="dark"] .glass-nav, :root[data-theme="dark"] .glass-ctl { --glass-tint: #2b3138; }
+:root[data-theme="dark"] .glass-nav.active { --glass-tint: #17333d; }
+:root[data-theme="dark"] .primary-glass { --glass-tint: #1d5f74; color: #ffffff; }
+:root[data-theme="dark"] .danger-glass { --glass-tint: #5a2527; color: #ff8580; }
+:root[data-theme="dark"] .tb-glass.tb-close:hover { --glass-tint: #5a2527; color: #ff8580; }
+
+/* 主按钮：未分层兜底底色供玻璃引擎采样；绘制后由 ready 规则清空宿主背景 */
+#glass-primary button { color: #05303C !important; height: 36px; padding-inline: 22px; gap: 8px; font-size: 14px; font-weight: 600; }
+#glass-primary button:not([data-glass-ready]) { background-color: var(--accent-solid); }
+:root[data-theme="dark"] #glass-primary button { color: #ffffff !important; }
+:root[data-theme="dark"] #glass-primary button:not([data-glass-ready]) { background-color: #26788F; }
+
+.tb-glass { width: 36px; height: 36px; border-radius: 10px; }
+.tb-glass svg { width: 16px; height: 16px; }
+/* 标题栏四枚按钮：语义色调（纯色 --glass-tint，非渐变），悬停加深 */
+.tb-glass.tb-theme { --glass-tint: #fde9c8; color: #8a5306; }
+.tb-glass.tb-min { --glass-tint: #d7f0f8; color: #0A6DA5; }
+.tb-glass.tb-max { --glass-tint: #dff3e4; color: #16714a; }
+.tb-glass.tb-close { --glass-tint: #fbdada; color: #c22525; }
+.tb-glass.tb-theme:hover { --glass-tint: #fbd79a; }
+.tb-glass.tb-min:hover { --glass-tint: #c3e7f6; }
+.tb-glass.tb-max:hover { --glass-tint: #c3e7d0; }
+.tb-glass.tb-close:hover { --glass-tint: #ffd7d7; color: #c22525; }
+:root[data-theme="dark"] .tb-glass.tb-theme { --glass-tint: #3a3320; color: #f0c674; }
+:root[data-theme="dark"] .tb-glass.tb-min { --glass-tint: #1f2a33; color: #56C9DC; }
+:root[data-theme="dark"] .tb-glass.tb-max { --glass-tint: #1d3a26; color: #7bd9a0; }
+:root[data-theme="dark"] .tb-glass.tb-close { --glass-tint: #5a2527; color: #ff8580; }
+:root[data-theme="dark"] .tb-glass.tb-theme:hover { --glass-tint: #4a4023; }
+:root[data-theme="dark"] .tb-glass.tb-min:hover { --glass-tint: #243440; }
+:root[data-theme="dark"] .tb-glass.tb-max:hover { --glass-tint: #244230; }
+:root[data-theme="dark"] .tb-glass.tb-close:hover { --glass-tint: #6e2c2f; }
+.close-glass { width: 28px; height: 28px; border-radius: 6px; font-size: 19px; line-height: 1; }
+.close-glass svg { width: 16px; height: 16px; }
+.glass-text { height: 32px; padding: 0 14px; font-size: 13px; font-weight: 600; }
+.primary-glass { --glass-tint: #a8dff0; color: #05303C; }
+.danger-glass { --glass-tint: #ffd9d9; color: #c22525; }
+.cal-glass { width: auto; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 6px; }
+.menu-glass { width: 100%; height: auto; padding: 7px 12px; justify-content: flex-start; font-weight: 400; font-size: 13px; border-radius: 6px; }
+
+/* 重要程度筛选：与侧栏导航同一套磨砂玻璃按钮 */
+.pri-chips { display: flex; align-items: center; gap: 6px; }
+.glass-chip {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  height: 30px; padding: 0 14px; border-radius: 14px; font-size: 12px; font-weight: 600;
+  color: var(--text-2);
+}
+.glass-chip:hover { color: var(--text); }
+.glass-chip:not([data-glass-ready]) { background: var(--fill-1); }
+.glass-chip.active { --glass-tint: #d7f0f8; color: var(--accent); }
+.glass-chip.active:not([data-glass-ready]) { background: var(--accent-bg); }
+.glass-chip.active[data-pri="急"] { --glass-tint: #ffd9d9; color: var(--danger-text); }
+.glass-chip.active[data-pri="急"]:not([data-glass-ready]) { background: var(--tint-danger); }
+.glass-chip.active[data-pri="高"] { --glass-tint: #fdecd5; color: var(--high-text); }
+.glass-chip.active[data-pri="高"]:not([data-glass-ready]) { background: var(--tint-high); }
+.glass-chip.active[data-pri="中"] { --glass-tint: #d7f0f8; color: var(--accent); }
+.glass-chip.active[data-pri="中"]:not([data-glass-ready]) { background: var(--accent-bg); }
+.glass-chip.active[data-pri="低"] { --glass-tint: #e9e7e3; color: var(--text-2); }
+.glass-chip.active[data-pri="低"]:not([data-glass-ready]) { background: var(--fill-1); }
+:root[data-theme="dark"] .glass-chip.active { --glass-tint: #17333d; color: var(--accent); }
+:root[data-theme="dark"] .glass-chip.active[data-pri="急"] { --glass-tint: #5a2527; color: #ff8580; }
+:root[data-theme="dark"] .glass-chip.active[data-pri="高"] { --glass-tint: #4a2f1d; color: #ffb27d; }
+:root[data-theme="dark"] .glass-chip.active[data-pri="中"] { --glass-tint: #17333d; color: var(--accent); }
+:root[data-theme="dark"] .glass-chip.active[data-pri="低"] { --glass-tint: #2f3236; color: var(--text-2); }
+
+/* 动态文本按钮（原 JS 会改 textContent）保留原生按钮，仅用 CSS 磨砂材质 */
+.glass-dynamic, #miniMask .btn-ghost, #miniMask .btn-primary {
+  -webkit-backdrop-filter: blur(6px) saturate(1.3); backdrop-filter: blur(6px) saturate(1.3);
+}
+.tb-chip, .tb-dir, .list-menu button, .range-switch button {
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+
+/* LiquidGlass Select 宿主：隐藏内置 label，宽度自适应表单，触发器高度对齐表单控件 */
+.glass-select-host { display: block; }
+.glass-select-host > div { width: 100% !important; max-width: 100% !important; }
+.glass-select-host > div > :first-child { display: none !important; } /* 隐藏内置 label，避免占位加高 */
+.glass-select-host [data-glass-host] { height: 36px !important; padding-left: 14px !important; padding-right: 12px !important; font-size: 13px !important; }
+.tb-group .glass-select-host { width: 140px; }
+/* GlassSelect 弹出列表：收窄高度与选项尺寸，避免下拉过长 */
+[data-glass-popup] { padding: 6px !important; width: 140px !important; min-width: 0 !important; max-width: 140px !important; --radix-select-trigger-width: 140px !important; }
+[data-glass-popup] [role="listbox"] { width: 100% !important; max-width: 140px !important; max-height: 200px !important; }
+[data-glass-popup] [role="option"] { height: 32px !important; padding-left: 12px !important; padding-right: 12px !important; font-size: 13px !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }
+.search, .quick-add, .tb-group select, .msel-btn,
+.form-row input[type=text], .form-row input[type=datetime-local], .form-row input[type=date],
+.form-row select, .form-row textarea {
+  background: var(--glass-input);
+  -webkit-backdrop-filter: blur(8px) saturate(1.35); backdrop-filter: blur(8px) saturate(1.35);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.05), inset 0 0 0 1px rgba(255,255,255,.2);
+}
+:root[data-theme="dark"] .search, :root[data-theme="dark"] .quick-add, :root[data-theme="dark"] .tb-group select, :root[data-theme="dark"] .msel-btn,
+:root[data-theme="dark"] .form-row input[type=text], :root[data-theme="dark"] .form-row input[type=datetime-local], :root[data-theme="dark"] .form-row input[type=date],
+:root[data-theme="dark"] .form-row select, :root[data-theme="dark"] .form-row textarea {
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.18), inset 0 0 0 1px rgba(255,255,255,.06);
+}
+/* 聚焦时保留内阴影质感 + 主色聚焦环 */
+.search:focus { box-shadow: inset 0 1px 2px rgba(0,0,0,.05), 0 0 0 3px var(--focus-ring); }
+.quick-add:focus { box-shadow: inset 0 1px 2px rgba(0,0,0,.05), 0 0 0 3px var(--focus-ring-soft); }
+.form-row input:focus, .form-row select:focus, .form-row textarea:focus {
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.05), 0 0 0 3px var(--focus-ring);
+}
+
+/* 浮层与面板：磨砂表面 */
+.modal, .drawer, .day-pop, .data-dropdown, .toast {
+  background-color: var(--glass-surface) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.35); backdrop-filter: blur(18px) saturate(1.35);
+}

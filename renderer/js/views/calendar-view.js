@@ -58,13 +58,13 @@ function showDayPop(key, anchor) {
     <div class="day-pop-list">
       ${list.length ? list.map(t => `
         <div class="day-pop-item ${t.status === '已完成' ? 'done' : ''}" onclick="dayPopOpenTask(${t.id})">
-          <input type="checkbox" class="task-check" ${t.status === '已完成' ? 'checked' : ''}
-                 onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
+          <div class="glass-check-slot" data-glass-check data-checked="${t.status === '已完成'}" data-fn="toggleDone" data-args='${JSON.stringify([t.id])}' data-size="sm" data-title="勾选表示已完成"></div>
           <span class="pri-badge pri-${t.priority}">${t.priority}</span>
           <span class="day-pop-title">${escHtml(t.title)}</span>
           <span class="due-time ${t.status !== '已完成' && t.dueDate < nowStr() ? 'overdue' : ''}">${t.dueDate.slice(11, 16)}</span>
         </div>`).join('') : '<div class="day-pop-empty">当天暂无任务</div>'}
     </div>`;
+  window.mountGlassChecks?.();
   // 定位：覆盖当天的日期格，超界自动回缩
   const wrap = pop.parentElement.getBoundingClientRect();
   const cell = anchor.closest('.cal-cell');

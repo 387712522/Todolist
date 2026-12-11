@@ -6,17 +6,27 @@
   "author": "TodoList",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis",
+    "build:glass": "node build-glass.mjs && tailwindcss -i renderer/glass-tailwind.css -o renderer/assets/glass.css --minify",
+    "dist": "npm run build:glass && electron-builder --win nsis",
     "postinstall": "node node_modules/electron/install.js && cd node_modules/better-sqlite3 && prebuild-install -r electron -t 33.4.11 || echo WARN: prebuild download failed, run scripts/fix-native.js"
   },
   "dependencies": {
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/react": "0.1.0-beta.13",
     "better-sqlite3": "^11.10.0",
-    "exceljs": "^4.4.0"
+    "exceljs": "^4.4.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@electron/rebuild": "^3.7.2",
+    "@tailwindcss/cli": "4.3.3",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
     "electron": "^33.3.1",
-    "electron-builder": "^24.13.3"
+    "electron-builder": "^24.13.3",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "4.3.3"
   },
   "build": {
     "appId": "com.todolist.app",

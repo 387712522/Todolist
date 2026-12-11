@@ -147,3 +147,6 @@ function _miniSelect() {
     cancel.onclick = () => done('覆盖导入');
   });
 }
+
+/* 供玻璃控件（React 小岛）调用 */
+window.settings = settings;

@@ -1,0 +1,6 @@
+/* 只编译 Kit 组件用到的 Tailwind 工具类，不引入 preflight，避免影响原有样式 */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@source "../components/liquid-glass";
+@source "./glass-entry.tsx";

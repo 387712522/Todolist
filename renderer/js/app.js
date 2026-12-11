@@ -129,8 +129,7 @@ function drawerEditHTML(t) {
     <div class="form-3col">
       <div class="form-row">
         <label>重要程度</label>
-        <select id="e-priority">${['急', '高', '中', '低'].map(p =>
-          `<option ${t.priority === p ? 'selected' : ''}>${p}</option>`).join('')}</select>
+        <div id="glass-e-priority" class="glass-select-host" data-glass-select data-id="e-priority" data-label="" data-options='[{"value":"急","label":"急"},{"value":"高","label":"高"},{"value":"中","label":"中"},{"value":"低","label":"低"}]' data-value="${t.priority}"></div>
       </div>
       <div class="form-row">
         <label>截止日期</label>
@@ -142,8 +141,7 @@ function drawerEditHTML(t) {
       </div>
       <div class="form-row">
         <label>任务状态</label>
-        <select id="e-status">${['未开始', '进行中', '挂起', '已完成'].map(s =>
-          `<option ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <div id="glass-e-status" class="glass-select-host" data-glass-select data-id="e-status" data-label="" data-options='[{"value":"未开始","label":"未开始"},{"value":"进行中","label":"进行中"},{"value":"挂起","label":"挂起"},{"value":"已完成","label":"已完成"}]' data-value="${t.status}"></div>
       </div>
     </div>
     <div class="form-2col">
@@ -153,8 +151,7 @@ function drawerEditHTML(t) {
       </div>
       <div class="form-row">
         <label>任务分类</label>
-        <select id="e-category"><option value="" ${!t.category ? 'selected' : ''}>（无）</option>${catNames().map(c =>
-          `<option ${c === t.category ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}</select>
+        <div id="glass-e-category" class="glass-select-host" data-glass-select data-id="e-category" data-label="" data-options='${JSON.stringify([{ value: '', label: '（无）' }, ...catNames().map(c => ({ value: c, label: c }))])}' data-value="${t.category || ''}"></div>
       </div>
     </div>
     <div class="form-row">
@@ -182,8 +179,9 @@ function renderDrawer() {
   if (drawerMode === 'edit') {
     mselRender('e-tags', tagNames(), t.tags);
     drawerEditSubsRender();
+    window.mountGlassSelects?.();
   }
-  $('#d-action').textContent = drawerMode === 'view' ? '编辑' : '保存';
+  if (typeof window.setDrawerActionLabel === 'function') window.setDrawerActionLabel(drawerMode === 'view' ? '编辑' : '保存');
 }
 
 /* ---------- 抽屉编辑态：子任务编辑（草稿随保存一并提交） ---------- */
@@ -193,11 +191,12 @@ function drawerEditSubsRender() {
   if (!el) return;
   el.innerHTML = editSubs.length ? editSubs.map((s, i) => `
     <div class="subtask-item${s.done ? ' done' : ''}">
-      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="drawerEditSubToggle(${i}, this.checked)">
+      <div class="glass-check-slot" data-glass-check data-checked="${s.done}" data-fn="drawerEditSubToggle" data-args='${JSON.stringify([i])}' data-size="sm" data-title="勾选表示子任务已完成"></div>
       <input type="text" class="subtask-title" value="${escHtml(s.title)}"
         onchange="drawerEditSubRename(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
       <button type="button" class="subtask-del" title="删除" onclick="drawerEditSubRemove(${i})">×</button>
     </div>`).join('') : '';
+  window.mountGlassChecks?.();
 }
 function drawerEditSubAdd() {
   const inp = $('#e-subtitle');
@@ -231,14 +230,15 @@ async function drawerAction() {
   const title = $('#e-title').value.trim();
   if (!title) { toast('请填写任务标题'); $('#e-title').focus(); return; }
   const t = state.tasks.find(x => x.id === drawerTaskId);
+  const g = window.glassSelectValues || {};
   try {
     await window.todoAPI.tasks.update(drawerTaskId, {
       title,
-      priority: $('#e-priority').value,
+      priority: g['e-priority'] ?? $('#e-priority')?.value ?? '中',
       dueDate: parseDueText($('#e-due').value),
-      category: $('#e-category').value,
+      category: g['e-category'] ?? $('#e-category')?.value ?? '',
       tags: mselValues('e-tags'),
-      status: $('#e-status').value,
+      status: g['e-status'] ?? $('#e-status')?.value ?? '未开始',
       progressNote: $('#e-progress').value,
       notes: $('#e-notes').value,
       subtasks: editSubs,
@@ -270,13 +270,7 @@ async function drawerSubDone(taskId, subId, done) {
 }
 /* 查看态不提供子任务删除（删除须进编辑态操作） */
 
-/* ---------- 数据菜单 ---------- */
-$('#dataMenuBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  const dd = $('#dataDropdown');
-  dd.style.display = dd.style.display === 'none' ? '' : 'none';
-});
-document.addEventListener('click', () => { $('#dataDropdown').style.display = 'none'; });
+/* ---------- 数据菜单：已改为 LiquidGlass GlassSelect，由 window.glassSelectChange['data-menu'] 触发 ---------- */
 
 /* ---------- 主题：默认跟随系统外观，手动切换后记住覆盖 ---------- */
 function applyTheme(theme) {

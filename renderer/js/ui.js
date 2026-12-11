@@ -57,8 +57,11 @@ const fmtDue = v => {
 
 /* ---------- 标签多选下拉组件（弹窗 / 抽屉通用） ---------- */
 const _msel = {};
+const _mselOptions = {};
 function mselRender(id, options, selected) {
   _msel[id] = [...selected];
+  _mselOptions[id] = [...options];
+  if (window.mountTagSelect) { window.mountTagSelect(id); window.refreshTagSelect?.(id); return; }
   const el = document.getElementById(id);
   el.classList.add('msel');
   el.innerHTML = `
@@ -76,7 +79,8 @@ function mselRender(id, options, selected) {
 /* 按钮内显示已选标签胶囊，胶囊尾部小 × 可移除该标签 */
 function mselLabel(id) {
   const v = _msel[id];
-  document.getElementById(id + '-label').innerHTML = v.length
+  const lbl = document.getElementById(id + '-label');
+  if (lbl) lbl.innerHTML = v.length
     ? v.map(t => `<span class="msel-chip">${escHtml(t)}<i class="msel-x" data-v="${escHtml(t)}"
         onclick="event.stopPropagation();mselRemove('${id}', this.dataset.v)">×</i></span>`).join('')
     : '<span class="msel-none">未选择</span>';
@@ -87,11 +91,12 @@ function mselToggle(id) {
   document.querySelectorAll('.msel-list').forEach(l => (l.style.display = 'none'));
   list.style.display = open ? '' : 'none';
 }
-/* 点击选项切换选中（无复选框，选中项高亮） */
+/* 选项切换：React 玻璃下拉通过 tagSelectAPI.add/remove 调用，走同一份 _msel 状态 */
 function mselPick(id, v) {
   const arr = _msel[id];
   const i = arr.indexOf(v);
   if (i >= 0) arr.splice(i, 1); else arr.push(v);
+  if (window.refreshTagSelect) { window.refreshTagSelect(id); return; }
   document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o =>
     o.classList.toggle('on', arr.includes(o.dataset.v)));
   mselLabel(id);
@@ -99,12 +104,19 @@ function mselPick(id, v) {
 /* 点击胶囊尾部 × 移除该标签 */
 function mselRemove(id, v) {
   _msel[id] = _msel[id].filter(x => x !== v);
+  if (window.refreshTagSelect) { window.refreshTagSelect(id); return; }
   document.querySelectorAll(`#${id}-list .msel-opt`).forEach(o =>
     o.classList.toggle('on', _msel[id].includes(o.dataset.v)));
   mselLabel(id);
 }
 function mselValues(id) { return [...(_msel[id] || [])]; }
-document.addEventListener('click', () =>
+/* 标签多选 API：供 React GlassTagSelect 读取与操作 */
+window.tagSelectAPI = {
+  data: (id) => ({ options: _mselOptions[id] || [], selected: [...(_msel[id] || [])] }),
+  add: (id, v) => { if (!_msel[id]) _msel[id] = []; if (!_msel[id].includes(v)) _msel[id].push(v); window.refreshTagSelect?.(id); },
+  remove: (id, v) => { _msel[id] = (_msel[id] || []).filter(x => x !== v); window.refreshTagSelect?.(id); },
+};
+if (!window.mountTagSelect) document.addEventListener('click', () =>
   document.querySelectorAll('.msel-list').forEach(l => (l.style.display = 'none')));
 
 /* ---------- Ctrl+; 快捷输入当天日期（进展/备注框，格式 年/月/日） ---------- */

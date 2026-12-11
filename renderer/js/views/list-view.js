@@ -38,6 +38,7 @@ function activeCmp(a, b) {
 /* ---------- 左侧菜单 ---------- */
 function toggleMenu(key) { menuOpen[key] = !menuOpen[key]; renderMenu(); }
 function renderMenu() {
+  if (typeof window.refreshSideMenu === 'function') { window.refreshSideMenu(); return; }
   const stBtn = (v, label, n) => `
     <button data-st="${v}" class="${currentStatus === v ? 'active' : ''}">${label}<span class="cnt">${n}</span></button>`;
   const subBtn = (v, label, n, id, delFn) => `
@@ -85,8 +86,7 @@ function subRowsHTML(t) {
   return subs.map(s => `
       <div class="task-row subtask-row${s.done ? ' sub-done' : ''}">
         <span class="sub-guide"></span>
-        <input type="checkbox" class="task-check" ${s.done ? 'checked' : ''}
-               title="勾选表示子任务已完成" onclick="event.stopPropagation();toggleSubDone(${t.id}, ${s.id}, this.checked)">
+        <div class="glass-check-slot" data-glass-check data-checked="${s.done}" data-fn="toggleSubDone" data-args='${JSON.stringify([t.id, s.id])}' data-size="sm" data-title="勾选表示子任务已完成"></div>
         <span class="task-title ${s.done ? 'done' : ''}">${escHtml(s.title)}</span>
         <button class="icon-btn sub-del" data-tip="删除子任务" onclick="event.stopPropagation();delSubtask(${t.id}, ${s.id})">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -110,8 +110,7 @@ function renderTaskRows(arr, sorted = false) {
     return `
       <div class="task-row bg-${t.priority}" onclick="openDrawer(${t.id})">
         ${arrow}
-        <input type="checkbox" class="task-check" ${t.status === '已完成' ? 'checked' : ''}
-               title="勾选表示已完成" onclick="event.stopPropagation();toggleDone(${t.id}, this.checked)">
+        <div class="glass-check-slot" data-glass-check data-checked="${t.status === '已完成'}" data-fn="toggleDone" data-args='${JSON.stringify([t.id])}' data-size="sm" data-title="勾选表示已完成"></div>
         <span class="status-dot st-${t.status}" title="${t.status}"></span>
         <span class="task-title ${t.status === '已完成' ? 'done' : ''}">${escHtml(t.title)}</span>
         ${count}
@@ -159,6 +158,7 @@ async function renderList() {
     if (kw) arr = arr.filter(t => matchTask(t, kw));
     $('#listCount').textContent = `标签「${g}」 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = renderTaskRows(arr, true);
+    window.mountGlassChecks?.();
     return;
   }
   if (currentStatus.startsWith('cat:')) {
@@ -167,6 +167,7 @@ async function renderList() {
     if (kw) arr = arr.filter(t => matchTask(t, kw));
     $('#listCount').textContent = `分类「${c}」 · 共 ${arr.length} 条`;
     $('#taskList').innerHTML = renderTaskRows(arr, true);
+    window.mountGlassChecks?.();
     return;
   }
   $('#emptyTrashBtn').style.display = currentStatus === '回收站' && state.deletedTasks.length ? '' : 'none';
@@ -207,6 +208,7 @@ async function renderList() {
   }
   $('#taskList').innerHTML = html || `<div class="empty">暂无任务</div>`;
   $('#listCount').textContent = `共 ${arr.length} 条`;
+  window.mountGlassChecks?.();
 }
 
 /* ---------- 快速创建 ---------- */
@@ -305,29 +307,54 @@ async function deleteCategory(id) {
 /* ---------- 列表视图事件绑定 ---------- */
 function bindListView() {
   $('#sideMenu').addEventListener('click', e => {
+    if (window.sideMenuAPI) return; // React 玻璃菜单自行处理点击
     const btn = e.target.closest('button[data-st]'); if (!btn) return;
     currentStatus = btn.dataset.st;
     renderMenu(); renderList();
   });
   $('#searchBox').addEventListener('input', renderList);
   $('#quickAdd').addEventListener('keydown', e => { if (e.key === 'Enter') quickCreate(); });
-  $('#sortField').addEventListener('change', e => { sortField = e.target.value; renderList(); });
+  window.glassSelectChange = window.glassSelectChange || {};
+  window.glassSelectChange['sortField'] = (v) => { sortField = v; renderList(); };
   $('#sortDir').addEventListener('click', () => {
     sortAsc = !sortAsc;
     $('#sortDir').textContent = sortAsc ? '↑ 升序' : '↓ 降序';
     renderList();
   });
   function syncPriChips() {
-    document.querySelectorAll('.tb-chip').forEach(chip => {
+    document.querySelectorAll('.glass-chip').forEach(chip => {
       const p = chip.dataset.pri;
-      chip.classList.toggle('on', p === 'all' ? priFilter === '' : priFilter === p);
+      chip.classList.toggle('active', p === 'all' ? priFilter === '' : priFilter === p);
     });
   }
-  document.querySelectorAll('.tb-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const p = chip.dataset.pri;
-      priFilter = p === 'all' ? '' : (priFilter === p ? '' : p);
-      syncPriChips(); renderList();
-    });
-  });
+  /* 重要程度筛选由 React 玻璃按钮调用 window.setPriFilter；保留 syncPriChips 供外部同步 */
+  window.setPriFilter = (p) => {
+    priFilter = p === 'all' ? '' : (priFilter === p ? '' : p);
+    syncPriChips(); renderList();
+    return priFilter;
+  };
 }
+
+/* 侧栏菜单数据/操作 API：供 React GlassMenu 读取与调用，切换效果由 LiquidGlass GlassLens 承载 */
+window.sideMenuAPI = {
+  data: () => ({
+    currentStatus,
+    menuOpen: { tags: menuOpen.tags, cats: menuOpen.cats },
+    status: [
+      { v: '未开始', label: '待完成', n: state.tasks.filter(t => t.status === '未开始' || t.status === '进行中').length },
+      { v: '进行中', label: '进行中', n: state.tasks.filter(t => t.status === '进行中').length },
+      { v: '挂起', label: '挂起', n: state.tasks.filter(t => t.status === '挂起').length },
+      { v: '已完成', label: '已完成', n: state.tasks.filter(t => t.status === '已完成').length },
+      { v: '全部', label: '全部', n: state.tasks.length },
+    ],
+    tags: state.tags.map(t => ({ id: t.id, name: t.name, n: state.tasks.filter(x => x.tags.includes(t.name)).length })),
+    categories: state.categories.map(c => ({ id: c.id, name: c.name, n: state.tasks.filter(x => x.category === c.name).length })),
+    trash: state.deletedTasks.length,
+  }),
+  select: (v) => { currentStatus = v; renderMenu(); renderList(); },
+  toggle: (key) => toggleMenu(key),
+  createTag: () => createTag(),
+  createCategory: () => createCategory(),
+  deleteTag: (id) => deleteTag(id),
+  deleteCategory: (id) => deleteCategory(id),
+};

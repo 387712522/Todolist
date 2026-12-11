@@ -3,8 +3,8 @@ let editingId = null;
 let modalSubs = []; // 弹窗内子任务草稿 [{id?, title, done}]
 
 function renderFormOptions(selTags, selCat) {
-  $('#f-category').innerHTML = `<option value="" ${!selCat ? 'selected' : ''}>（无）</option>` +
-    catNames().map(c => `<option ${c === selCat ? 'selected' : ''}>${escHtml(c)}</option>`).join('');
+  const catOpts = [{ value: '', label: '（无）' }, ...catNames().map(c => ({ value: c, label: c }))];
+  if (window.glassSelectAPI) window.glassSelectAPI.setOptions('f-category', catOpts, selCat || '');
   mselRender('f-tags', tagNames(), selTags);
 }
 
@@ -12,11 +12,12 @@ function renderFormOptions(selTags, selCat) {
 function renderModalSubs() {
   $('#f-subtasks').innerHTML = modalSubs.length ? modalSubs.map((s, i) => `
     <div class="subtask-item${s.done ? ' done' : ''}">
-      <input type="checkbox" ${s.done ? 'checked' : ''} onchange="modalToggleSub(${i}, this.checked)">
+      <div class="glass-check-slot" data-glass-check data-checked="${s.done}" data-fn="modalToggleSub" data-args='${JSON.stringify([i])}' data-size="sm" data-title="勾选表示子任务已完成"></div>
       <input type="text" class="subtask-title" value="${escHtml(s.title)}"
         onchange="modalRenameSub(${i}, this.value)" onkeydown="if(event.key==='Enter')this.blur()">
       <button type="button" class="subtask-del" title="删除" onclick="modalRemoveSub(${i})">×</button>
     </div>`).join('') : '';
+  window.mountGlassChecks?.();
 }
 function modalAddSubtask() {
   const inp = $('#f-subtitle');
@@ -41,10 +42,10 @@ function openModal(id = null, presetDate = null) {
   const t = id ? state.tasks.find(x => x.id === id) : null;
   $('#modalTitle').textContent = t ? '编辑任务' : '新增任务';
   $('#f-title').value = t ? t.title : '';
-  $('#f-priority').value = t ? t.priority : '中';
+  if (window.glassSelectAPI) window.glassSelectAPI.setValue('f-priority', t ? t.priority : '中');
   $('#f-due').value = t ? toTextDT(t.dueDate) : (presetDate ? presetDate.replace('T', ' ').replace(/-/g, '/') : defaultDue());
   renderFormOptions(t ? t.tags : [], t ? t.category : '');
-  $('#f-status').value = t ? t.status : '未开始';
+  if (window.glassSelectAPI) window.glassSelectAPI.setValue('f-status', t ? t.status : '未开始');
   $('#f-progress').value = t ? t.progressNote || '' : '';
   $('#f-notes').value = t ? t.notes : '';
   modalSubs = t ? (t.subtasks || []).map(s => ({ ...s })) : [];
@@ -57,13 +58,14 @@ function closeModal() { $('#modalMask').classList.remove('show'); }
 /* 遮罩点击不关闭：仅"取消/保存/×"按钮可关闭弹窗 */
 
 function modalData() {
+  const g = window.glassSelectValues || {};
   return {
     title: $('#f-title').value.trim(),
-    priority: $('#f-priority').value,
+    priority: g['f-priority'] ?? '中',
     dueDate: parseDueText($('#f-due').value),
-    category: $('#f-category').value,
+    category: g['f-category'] ?? '',
     tags: mselValues('f-tags'),
-    status: $('#f-status').value,
+    status: g['f-status'] ?? '未开始',
     progressNote: $('#f-progress').value,
     notes: $('#f-notes').value,
     subtasks: modalSubs,
