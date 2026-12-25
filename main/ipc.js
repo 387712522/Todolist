@@ -2,7 +2,7 @@ const excel = require('./excel');
 const path = require('path');
 const { app } = require('electron');
 
-function register(db, dialog) {
+function register(db, dialog, markdown) {
   const handlers = {
     'app:version': () => app.getVersion(),
     'tasks:list': (e, opts) => db.listTasks(opts),
@@ -69,6 +69,28 @@ function register(db, dialog) {
       });
       if (canceled || !filePaths.length) return { canceled: true };
       return { canceled: false, ...await excel.importExcel(db, filePaths[0], mode) };
+    },
+
+    'markdown:getConfig': () => markdown.getConfig(),
+    'markdown:pickDir': async () => {
+      const { filePaths, canceled } = await dialog.showOpenDialog({
+        title: '选择 Markdown 导出目录',
+        properties: ['openDirectory', 'createDirectory'],
+      });
+      if (canceled || !filePaths.length) return { canceled: true };
+      return { canceled: false, dir: markdown.validateDir(filePaths[0]) };
+    },
+    'markdown:setConfig': (e, patch) => markdown.setConfig(patch),
+    'markdown:sync': () => {
+      const res = markdown.sync(db);
+      if (res.syncedAt) markdown.setConfig({ lastSyncAt: res.syncedAt });
+      return res;
+    },
+    'markdown:openDir': async () => {
+      const dir = markdown.getConfig().dir;
+      if (!dir) throw new Error('尚未设置 Markdown 导出目录');
+      await markdown.openDir(dir);
+      return { ok: true };
     },
   };
 

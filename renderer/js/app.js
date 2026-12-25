@@ -320,7 +320,7 @@ function toggleTheme() {
 
 /* ---------- 全局按键 / 启动 ---------- */
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { closeModal(); closeDrawer(); }
+  if (e.key === 'Escape') { closeModal(); closeDrawer(); closeVersionInfo(); closeMarkdownSettings(); }
 });
 
 (async function init() {
@@ -329,4 +329,5 @@ document.addEventListener('keydown', e => {
   bindStatView();
   await reloadAll();
   renderAll();
+  if (typeof scheduleAutoMarkdownSync === 'function') scheduleAutoMarkdownSync();
 })();

@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const db = require('./db');
+const markdown = require('./markdown');
 const ipc = require('./ipc');
 
 let win = null;
@@ -102,7 +103,8 @@ app.whenReady().then(() => {
   try {
     consumeResetFlag();
     db.init(path.join(DATA_DIR, 'todo.db'));
-    ipc.register(db, dialog);
+    markdown.init(path.join(DATA_DIR, 'markdown-export.json'));
+    ipc.register(db, dialog, markdown);
     createWindow();
   } catch (err) {
     dialog.showErrorBox('启动失败', '数据库初始化失败：' + err.message + '\n请关闭应用后重试。');

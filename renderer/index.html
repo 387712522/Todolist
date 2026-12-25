@@ -9,7 +9,7 @@
 
 <!-- 自定义标题栏：品牌 + 窗口控制，可拖拽移动窗口、双击最大化 -->
 <div class="titlebar">
-  <div class="tb-title"><span class="tb-logo" aria-hidden="true"></span>Todo 清单<button type="button" class="tb-version" id="tbVersion" title="点击查看版本记录" aria-label="查看版本记录" onclick="showVersionInfo()">V1.0.9</button></div>
+  <div class="tb-title"><span class="tb-logo" aria-hidden="true"></span>Todo 清单<button type="button" class="tb-version" id="tbVersion" title="点击查看版本记录" aria-label="查看版本记录" onclick="showVersionInfo()">V1.0.10</button></div>
   <div class="tb-controls">
     <button class="tb-btn" id="btnTheme" title="切换主题" aria-label="切换主题" onclick="toggleTheme()">
       <svg class="ico-moon" viewBox="0 0 12 12" aria-hidden="true"><path d="M10.2 7.3A4.6 4.6 0 0 1 4.7 1.8a4.6 4.6 0 1 0 5.5 5.5z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
@@ -76,6 +76,9 @@
       <button onclick="settings.importExcel()">导入 Excel</button>
       <button onclick="settings.exportJSON()">导出 JSON 备份</button>
       <button onclick="settings.importJSON()">导入 JSON 备份</button>
+      <button onclick="settings.markdownSettings()">Markdown 导出设置</button>
+      <button onclick="settings.markdownSync()">立即同步 Markdown</button>
+      <button onclick="settings.markdownOpenDir()">打开 Markdown 目录</button>
     </div>
   </div>
   <button class="btn-primary" onclick="openModal()">＋ 新增任务</button>
@@ -277,6 +280,39 @@
       <button class="modal-close" title="关闭" aria-label="关闭版本记录" onclick="closeVersionInfo()">×</button>
     </div>
     <div id="verList" class="ver-list"></div>
+  </div>
+</div>
+
+<!-- Markdown 只读镜像设置 -->
+<div class="modal-mask" id="mdMask" style="z-index:150" onclick="if(event.target===this)closeMarkdownSettings()">
+  <div class="modal" style="width:520px">
+    <div class="modal-head">
+      <h2>Markdown 导出设置</h2>
+      <button class="modal-close" title="关闭" aria-label="关闭 Markdown 导出设置" onclick="closeMarkdownSettings()">×</button>
+    </div>
+    <div class="md-config">
+      <label class="md-check"><input type="checkbox" id="mdEnabled"> 保存任务后自动同步到 Markdown 目录</label>
+      <div class="form-row">
+        <label>导出目录</label>
+        <div class="md-dir-row">
+          <input type="text" id="mdDir" placeholder="尚未选择目录" readonly aria-label="Markdown 导出目录">
+          <button type="button" class="btn-ghost" onclick="settings.markdownPickDir()">选择…</button>
+        </div>
+      </div>
+      <label class="md-check"><input type="checkbox" id="mdImages"> 导出图片到 images/ 目录（关闭时用 [图片] 占位）</label>
+      <div class="form-row">
+        <label>排除标签（逗号分隔，命中标签的任务不导出）</label>
+        <input type="text" id="mdExcludeTags" placeholder="例如：私密, 内部" aria-label="排除标签">
+      </div>
+      <div class="md-status" id="mdStatus"></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn-ghost" onclick="settings.markdownSync()">立即同步</button>
+      <div class="right">
+        <button class="btn-ghost" onclick="closeMarkdownSettings()">取消</button>
+        <button class="btn-primary" onclick="settings.markdownSave()">保存</button>
+      </div>
+    </div>
   </div>
 </div>
 

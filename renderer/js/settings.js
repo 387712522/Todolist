@@ -3,6 +3,13 @@
 /* ---------- 版本记录（发布迭代说明，新版本在数组头部追加） ---------- */
 const APP_VERSIONS = [
   {
+    v: 'V1.0.10', date: '2026-12-26', notes: [
+      '新增 Markdown 只读镜像导出：在「数据」菜单指定导出目录，支持保存后自动同步、手动同步与打开目录；SQLite 仍是唯一数据源，不回写 Markdown',
+      'AI 年终总结友好结构：一任务一 Markdown 文件（YAML frontmatter + 子任务/备注/进展），自动生成 INDEX.md 与 YYYY-年度汇总.md，按月份汇总完成任务与进展摘要',
+      '图片与兼容：图片导出到 images/ 并保留显示尺寸，可关闭图片改用 [图片] 占位；支持排除标签与增量同步，仅清理本应用生成的文件，不影响现有搜索、统计与 JSON/Excel 备份',
+    ],
+  },
+  {
     v: 'V1.0.9', date: '2026-12-11', notes: [
       '界面控件精修：统一按钮、下拉、输入框、复选框及悬停/按下/禁用/键盘聚焦态，中性文字与优先级徽标改为更柔和且达标的高对比配色',
       '主按钮改为同色相更深蓝配白字，对比度达到 WCAG AA；亮蓝继续用于图标、选中与进度，图表颜色统一为语义令牌',
@@ -129,7 +136,70 @@ const settings = {
       }
     } catch (err) { toast('导入失败：' + err.message); }
   },
+  async markdownSettings() {
+    try {
+      const cfg = await window.todoAPI.markdown.getConfig();
+      $('#mdEnabled').checked = !!cfg.enabled;
+      $('#mdDir').value = cfg.dir || '';
+      $('#mdImages').checked = cfg.includeImages !== false;
+      $('#mdExcludeTags').value = (cfg.excludeTags || []).join(', ');
+      $('#mdStatus').textContent = cfg.lastSyncAt ? `上次同步：${cfg.lastSyncAt}` : '尚未同步';
+      $('#mdMask').classList.add('show');
+    } catch (err) { toast('读取设置失败：' + err.message); }
+  },
+  async markdownPickDir() {
+    try {
+      const r = await window.todoAPI.markdown.pickDir();
+      if (!r.canceled && r.dir) {
+        $('#mdDir').value = r.dir;
+        $('#mdStatus').textContent = '目录已选择，保存或点击「立即同步」后生效';
+      }
+    } catch (err) { toast('选择目录失败：' + err.message); }
+  },
+  async markdownSave() {
+    try {
+      const r = await window.todoAPI.markdown.setConfig({
+        enabled: $('#mdEnabled').checked,
+        dir: $('#mdDir').value.trim(),
+        includeImages: $('#mdImages').checked,
+        excludeTags: $('#mdExcludeTags').value,
+      });
+      if (r.dir) {
+        const syncRes = await window.todoAPI.markdown.sync();
+        if (!syncRes.disabled) $('#mdStatus').textContent = `上次同步：${syncRes.syncedAt}（${syncRes.taskCount} 条任务）`;
+      }
+      closeMarkdownSettings();
+      toast(r.enabled ? 'Markdown 自动同步已开启' : 'Markdown 设置已保存');
+    } catch (err) { toast('保存设置失败：' + err.message); }
+  },
+  async markdownSync() {
+    try {
+      const cfg = await window.todoAPI.markdown.getConfig();
+      if (!cfg.dir) { toast('请先选择 Markdown 导出目录'); return settings.markdownSettings(); }
+      const r = await window.todoAPI.markdown.sync();
+      if (!r.disabled) {
+        $('#mdStatus').textContent = `上次同步：${r.syncedAt}（${r.taskCount} 条任务）`;
+        toast(`Markdown 已同步：${r.taskCount} 条任务`);
+      }
+    } catch (err) { toast('同步失败：' + err.message); }
+  },
+  async markdownOpenDir() {
+    try { await window.todoAPI.markdown.openDir(); }
+    catch (err) { toast(err.message); }
+  },
 };
+function closeMarkdownSettings() { $('#mdMask').classList.remove('show'); }
+let _mdSyncTimer = null;
+function scheduleAutoMarkdownSync() {
+  clearTimeout(_mdSyncTimer);
+  _mdSyncTimer = setTimeout(async () => {
+    try {
+      const cfg = await window.todoAPI.markdown.getConfig();
+      if (!cfg.enabled || !cfg.dir) return;
+      await window.todoAPI.markdown.sync();
+    } catch (err) { console.warn('[Markdown] 自动同步失败', err); }
+  }, 800);
+}
 
 /* Excel 导入模式选择（基于迷你对话框的轻量选择） */
 async function uiConfirmSelect() {

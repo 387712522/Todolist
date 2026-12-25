@@ -209,6 +209,15 @@ body {
 .ver-date { font-size: var(--fs-callout); color: var(--text-2); }
 .ver-item ul { margin: 0; padding-left: 18px; }
 .ver-item li { font-size: var(--fs-callout); color: var(--text-2); line-height: 1.7; }
+/* Markdown 只读镜像设置 */
+.md-config { display: flex; flex-direction: column; gap: 12px; }
+.md-check { display: flex; align-items: center; gap: 8px; font-size: var(--fs-body); color: var(--text); cursor: pointer; }
+.md-check input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+.md-config .form-row { margin-bottom: 0; }
+.md-dir-row { display: flex; gap: 8px; }
+.md-dir-row input { flex: 1; min-width: 0; color: var(--text-2); }
+.md-dir-row .btn-ghost { flex: none; height: var(--control-h); padding: 0 12px; }
+.md-status { font-size: var(--fs-callout); color: var(--text-2); line-height: 1.5; min-height: 18px; }
 button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; }
 button:disabled { opacity: .45; cursor: not-allowed; }
 /* 按压反馈：任何自定义按钮都必须有可见的按下态（buttons.md › Best practices） */

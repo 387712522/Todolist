@@ -31,6 +31,7 @@ async function afterWrite() {
   await reloadAll();
   renderAll();
   if (currentView === 'stats') renderStats();
+  if (typeof scheduleAutoMarkdownSync === 'function') scheduleAutoMarkdownSync();
 }
 
 const tagNames = () => state.tags.map(t => t.name);

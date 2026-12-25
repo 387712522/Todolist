@@ -44,6 +44,13 @@ contextBridge.exposeInMainWorld('todoAPI', {
     overview: () => call('stats:overview'),
     daily: days => call('stats:daily', days),
   },
+  markdown: {
+    getConfig: () => call('markdown:getConfig'),
+    pickDir: () => call('markdown:pickDir'),
+    setConfig: patch => call('markdown:setConfig', patch),
+    sync: () => call('markdown:sync'),
+    openDir: () => call('markdown:openDir'),
+  },
   data: {
     exportJSON: () => call('data:exportJSON'),
     importJSON: () => call('data:importJSON'),

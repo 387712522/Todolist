@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const db = require('../main/db');
 const excel = require('../main/excel');
+const markdown = require('../main/markdown');
 
 let failures = 0;
 function check(name, cond) {
@@ -14,6 +15,7 @@ function check(name, cond) {
 
 app.whenReady().then(async () => {
   const tmp = path.join(os.tmpdir(), `todo-smoke-${Date.now()}.db`);
+  let mdDir = null, mdCfg = null;
   try {
     db.init(tmp);
 
@@ -143,12 +145,43 @@ app.whenReady().then(async () => {
     } catch (err) { rejected = /图片内容无效/.test(err.message); }
     check('非法图片内容被拒绝', rejected);
 
+    // Markdown 只读镜像：任务文件、图片、索引、年度汇总、排除标签与清理
+    mdDir = path.join(os.tmpdir(), `todo-md-${Date.now()}`);
+    mdCfg = path.join(os.tmpdir(), `todo-md-cfg-${Date.now()}.json`);
+    markdown.init(mdCfg);
+    markdown.setConfig({ enabled: true, dir: mdDir, includeImages: true, excludeTags: ['私密'] });
+    const mdImgId = 'img_md_test_0001';
+    const mdTask = db.createTask({
+      title: 'Markdown 图片任务', notes: '说明\n[[img:img_md_test_0001|120x80]]',
+      progressNote: '2026/12/11 完成', tags: ['工作'],
+      images: [{ id: mdImgId, mime: 'image/png', width: 1, height: 1, dataUrl: png }],
+    });
+    db.createTask({ title: '私密任务', notes: '不应导出', tags: ['私密'] });
+    const mdRes = markdown.sync(db);
+    const taskFile = path.join(mdDir, markdown.fileForTask(mdTask));
+    const taskMd = fs.existsSync(taskFile) ? fs.readFileSync(taskFile, 'utf8') : '';
+    check('Markdown 同步返回任务数', mdRes.taskCount >= 2);
+    check('Markdown 任务文件含 YAML 与图片链接', taskMd.includes('title: "Markdown 图片任务"') && taskMd.includes('![截图|120x80](images/img_md_test_0001.png)'));
+    check('Markdown 图片已导出', fs.existsSync(path.join(mdDir, 'images', mdImgId + '.png')));
+    check('Markdown 索引与年度汇总生成', fs.existsSync(path.join(mdDir, 'INDEX.md')) && fs.readdirSync(mdDir).some(n => /^\d{4}-年度汇总\.md$/.test(n)));
+    check('Markdown 排除标签生效', !fs.readdirSync(path.join(mdDir, 'tasks')).some(n => n.includes('私密任务')));
+    fs.writeFileSync(path.join(mdDir, '用户笔记.txt'), 'keep');
+    markdown.setConfig({ includeImages: false });
+    markdown.sync(db);
+    check('关闭图片导出后清理图片并改占位', !fs.existsSync(path.join(mdDir, 'images', mdImgId + '.png')) && fs.readFileSync(taskFile, 'utf8').includes('[图片]'));
+    db.purgeTask(mdTask.id);
+    markdown.sync(db);
+    check('删除任务后清理其 Markdown 文件', !fs.existsSync(taskFile));
+    check('Markdown 不误删用户文件', fs.existsSync(path.join(mdDir, '用户笔记.txt')));
+
     console.log(failures === 0 ? '\n=== SMOKE OK ===' : `\n=== ${failures} FAILURES ===`);
   } catch (err) {
     console.error('SMOKE ERROR:', err);
     failures++;
   } finally {
     try { fs.unlinkSync(tmp); } catch {}
+    try { if (mdDir) fs.rmSync(mdDir, { recursive: true, force: true }); } catch {}
+    try { if (mdCfg) fs.unlinkSync(mdCfg); } catch {}
     app.exit(failures ? 1 : 0);
   }
 });
