@@ -51,6 +51,16 @@ function init(dbPath) {
       sort INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
     );
+    CREATE TABLE IF NOT EXISTS task_images (
+      id TEXT PRIMARY KEY,
+      task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+      mime TEXT NOT NULL,
+      width INTEGER NOT NULL,
+      height INTEGER NOT NULL,
+      data BLOB NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_task_images_task ON task_images(task_id);
     CREATE INDEX IF NOT EXISTS idx_tasks_status ON tasks(status);
     CREATE INDEX IF NOT EXISTS idx_tasks_priority ON tasks(priority);
     CREATE INDEX IF NOT EXISTS idx_tasks_due_date ON tasks(due_date);
@@ -186,6 +196,74 @@ function markAllSubtasksDone(taskId, done) {
   _db.prepare('UPDATE subtasks SET done = ? WHERE task_id = ?').run(done ? 1 : 0, taskId);
 }
 
+/* ---------- 任务图片（备注 / 进展中的粘贴截图） ---------- */
+const IMAGE_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const IMAGE_TOKEN_RE = /\[\[img:([A-Za-z0-9_-]{8,64})\|(\d{1,4})x(\d{1,4})\]\]/g;
+const ALLOWED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const DATA_URL_RE = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
+
+function imageIdsIn(text) {
+  return [...String(text || '').matchAll(IMAGE_TOKEN_RE)].map(m => m[1]);
+}
+function normImageSize(v, fallback) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n > 0 && n <= 10000 ? n : fallback;
+}
+function assertImageMagic(buf, mime) {
+  const png = buf.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  const jpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const gif = buf.subarray(0, 3).toString('ascii') === 'GIF';
+  const webp = buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  const ok = (mime === 'image/png' && png) || (mime === 'image/jpeg' && jpeg)
+    || (mime === 'image/gif' && gif) || (mime === 'image/webp' && webp);
+  if (!ok) throw new Error('图片内容无效或已损坏');
+}
+function parseImageInput(img) {
+  if (!img || !IMAGE_ID_RE.test(String(img.id || ''))) throw new Error('图片标识无效');
+  const m = DATA_URL_RE.exec(String(img.dataUrl || ''));
+  if (!m || !ALLOWED_IMAGE_MIME.has(m[1].toLowerCase())) throw new Error('仅支持 PNG / JPEG / GIF / WebP 图片');
+  const buf = Buffer.from(m[2].replace(/\s+/g, ''), 'base64');
+  if (!buf.length || buf.length > MAX_IMAGE_BYTES) throw new Error('单张图片不能超过 10MB');
+  const mime = m[1].toLowerCase();
+  assertImageMagic(buf, mime);
+  return { id: img.id, mime, width: normImageSize(img.width, 600), height: normImageSize(img.height, 400), buffer: buf };
+}
+function parseStoredImage(img) {
+  if (!img || !IMAGE_ID_RE.test(String(img.id || ''))) throw new Error('备份中的图片标识无效');
+  const mime = String(img.mime || '').toLowerCase();
+  if (!ALLOWED_IMAGE_MIME.has(mime)) throw new Error('备份中包含不支持的图片格式');
+  const buf = Buffer.from(String(img.dataBase64 || '').replace(/\s+/g, ''), 'base64');
+  if (!buf.length || buf.length > MAX_IMAGE_BYTES) throw new Error('备份中的图片过大或已损坏');
+  assertImageMagic(buf, mime);
+  return { id: img.id, mime, width: normImageSize(img.width, 600), height: normImageSize(img.height, 400), buffer: buf };
+}
+/* 以文本中的图片标记为准：新增引用图片，清理已移除的图片 */
+function syncTaskImages(taskId, images, texts) {
+  const ids = new Set([...imageIdsIn(texts.notes), ...imageIdsIn(texts.progressNote)]);
+  const ins = _db.prepare('INSERT OR IGNORE INTO task_images (id, task_id, mime, width, height, data) VALUES (?, ?, ?, ?, ?, ?)');
+  for (const img of Array.isArray(images) ? images : []) {
+    if (!ids.has(img?.id)) continue;
+    const p = parseImageInput(img);
+    ins.run(p.id, taskId, p.mime, p.width, p.height, p.buffer);
+  }
+  const del = _db.prepare('DELETE FROM task_images WHERE task_id = ? AND id = ?');
+  for (const row of _db.prepare('SELECT id FROM task_images WHERE task_id = ?').all(taskId)) {
+    if (!ids.has(row.id)) del.run(taskId, row.id);
+  }
+}
+function getTaskImages(taskId) {
+  const rows = _db.prepare('SELECT id, mime, width, height, data FROM task_images WHERE task_id = ?').all(taskId);
+  const map = {};
+  for (const r of rows) {
+    map[r.id] = {
+      mime: r.mime, width: r.width, height: r.height,
+      dataUrl: `data:${r.mime};base64,${r.data.toString('base64')}`,
+    };
+  }
+  return map;
+}
+
 function createTask(data) {
   /* 时间字段：导入场景可显式传入 createdAt/completedAt/updatedAt 保持原值；
      未传入时按默认规则（创建/更新=当前时间；状态为已完成且未给 completedAt → 当前时间） */
@@ -201,6 +279,7 @@ function createTask(data) {
       data.status || '未开始', data.progressNote || '', data.notes || '', created, updated, completed);
     const id = info.lastInsertRowid;
     setTaskTags(id, data.tags);
+    syncTaskImages(id, data.images, { notes: data.notes, progressNote: data.progressNote });
     if (Array.isArray(data.subtasks)) {
       // 主任务创建即为已完成 → 子任务全部同步为完成
       setSubtasks(id, data.subtasks.map(s => ({ ...s, done: data.status === '已完成' ? true : !!s.done })));
@@ -226,6 +305,7 @@ function updateTask(id, data) {
     `).run(data.title, data.priority || '中', normDueDate(data.dueDate), catId,
       data.status || '未开始', data.progressNote || '', data.notes || '', completedAt, id);
     setTaskTags(id, data.tags);
+    syncTaskImages(id, data.images, { notes: data.notes, progressNote: data.progressNote });
     if (Array.isArray(data.subtasks)) {
       // 主任务状态改为已完成 → 子任务自动全部同步为完成
       setSubtasks(id, data.subtasks.map(s => ({ ...s, done: becomingDone ? true : !!s.done })));
@@ -339,10 +419,17 @@ function statsDaily(days) {
 
 /* ---------- JSON 备份 / 恢复 ---------- */
 function exportJSON() {
+  const images = _db.prepare(`
+    SELECT i.id, i.task_id, i.mime, i.width, i.height, i.data
+    FROM task_images i JOIN tasks t ON t.id = i.task_id
+    WHERE t.deleted_at IS NULL`).all().map(r => ({
+      id: r.id, taskId: r.task_id, mime: r.mime, width: r.width, height: r.height,
+      dataBase64: r.data.toString('base64'),
+    }));
   return {
     exportedAt: nowStr(),
     tags: listTags(), categories: listCategories(),
-    tasks: listTasks(),
+    tasks: listTasks(), images,
   };
 }
 function importJSON(data) {
@@ -353,7 +440,7 @@ function importJSON(data) {
     _db.prepare('DELETE FROM tags').run();
     _db.prepare('DELETE FROM categories').run();
     for (const c of data.categories || []) _db.prepare('INSERT OR IGNORE INTO categories (name) VALUES (?)').run(c.name);
-    for (const t of data.tags || []) _db.prepare('INSERT OR IGNORE INTO tags (name) VALUES (?)').run(t.name);
+    const idMap = new Map();
     for (const t of data.tasks) {
       const catId = t.category ? _db.prepare('SELECT id FROM categories WHERE name=?').get(t.category)?.id ?? null : null;
       const info = _db.prepare(`
@@ -364,8 +451,16 @@ function importJSON(data) {
           t.status || '未开始', t.progressNote || '', t.notes || '',
           t.createdAt || nowStr(), t.updatedAt || t.createdAt || nowStr(),
           t.completedAt || null, t.deletedAt || null);
+      idMap.set(t.id, info.lastInsertRowid);
       setTaskTags(info.lastInsertRowid, t.tags || []);
       if (Array.isArray(t.subtasks)) setSubtasks(info.lastInsertRowid, t.subtasks);
+    }
+    const insImg = _db.prepare('INSERT OR IGNORE INTO task_images (id, task_id, mime, width, height, data) VALUES (?, ?, ?, ?, ?, ?)');
+    for (const img of data.images || []) {
+      const taskId = idMap.get(img?.taskId);
+      if (!taskId) continue;
+      const p = parseStoredImage(img);
+      insImg.run(p.id, taskId, p.mime, p.width, p.height, p.buffer);
     }
   })();
   return { success: data.tasks.length };
@@ -373,7 +468,7 @@ function importJSON(data) {
 
 module.exports = {
   init, nowStr,
-  listTasks, getTask, createTask, updateTask, setPriority, toggleStatus,
+  listTasks, getTask, getTaskImages, createTask, updateTask, setPriority, toggleStatus,
   trashTask, restoreTask, purgeTask, emptyTrash, transactionImport, purgeAllTasks,
   listTags, createTag, deleteTag, listCategories, createCategory, deleteCategory,
   addSubtask, setSubtaskDone, deleteSubtask, setSubtasks,

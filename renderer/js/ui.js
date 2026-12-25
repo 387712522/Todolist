@@ -131,9 +131,16 @@ function insertTodayDate(el) {
 }
 const DATE_HOT_FIELDS = new Set(['f-progress', 'f-notes', 'e-progress', 'e-notes']);
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey && (e.code === 'Semicolon' || e.key === ';') && DATE_HOT_FIELDS.has(e.target?.id)) {
+  if (!e.ctrlKey || !(e.code === 'Semicolon' || e.key === ';')) return;
+  const el = e.target;
+  if (el?.classList?.contains('rich-editor')) {
     e.preventDefault();
-    insertTodayDate(e.target);
+    if (typeof richInsertTodayDate === 'function') richInsertTodayDate(el);
+    return;
+  }
+  if (DATE_HOT_FIELDS.has(el?.id)) {
+    e.preventDefault();
+    insertTodayDate(el);
   }
 });
 

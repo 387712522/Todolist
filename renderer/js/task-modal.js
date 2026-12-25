@@ -37,27 +37,42 @@ function modalRenameSub(i, title) {
 }
 function modalRemoveSub(i) { modalSubs.splice(i, 1); renderModalSubs(); }
 
-function openModal(id = null, presetDate = null) {
+async function openModal(id = null, presetDate = null) {
   editingId = id;
   const t = id ? state.tasks.find(x => x.id === id) : null;
+  richDiscardPending();
+  richSetImages({});
   $('#modalTitle').textContent = t ? '编辑任务' : '新增任务';
   $('#f-title').value = t ? t.title : '';
   $('#f-priority').value = t ? t.priority : '中';
   $('#f-due').value = t ? toTextDT(t.dueDate) : (presetDate ? presetDate.replace('T', ' ').replace(/-/g, '/') : defaultDue());
   renderFormOptions(t ? t.tags : [], t ? t.category : '');
   $('#f-status').value = t ? t.status : '未开始';
-  $('#f-progress').value = t ? t.progressNote || '' : '';
-  $('#f-notes').value = t ? t.notes : '';
+  $('#f-progress').innerHTML = '';
+  $('#f-notes').innerHTML = '';
   modalSubs = t ? (t.subtasks || []).map(s => ({ ...s })) : [];
   renderModalSubs();
   $('#btnDelete').style.display = t ? '' : 'none';
   $('#modalMask').classList.add('show');
-  if (!t) $('#f-title').focus();
+  if (t) {
+    const images = await richFetchImages(t.id);
+    if (editingId !== id || !$('#modalMask').classList.contains('show')) return;
+    richSetImages(images);
+    richSetValue('f-progress', t.progressNote || '');
+    richSetValue('f-notes', t.notes || '');
+  } else {
+    $('#f-title').focus();
+  }
 }
-function closeModal() { $('#modalMask').classList.remove('show'); }
+function closeModal() {
+  $('#modalMask').classList.remove('show');
+  richDiscardPending();
+}
 /* 遮罩点击不关闭：仅"取消/保存/×"按钮可关闭弹窗 */
 
 function modalData() {
+  const progressNote = richGetValue('f-progress');
+  const notes = richGetValue('f-notes');
   return {
     title: $('#f-title').value.trim(),
     priority: $('#f-priority').value,
@@ -65,8 +80,9 @@ function modalData() {
     category: $('#f-category').value,
     tags: mselValues('f-tags'),
     status: $('#f-status').value,
-    progressNote: $('#f-progress').value,
-    notes: $('#f-notes').value,
+    progressNote,
+    notes,
+    images: richCollectImages(notes, progressNote),
     subtasks: modalSubs,
   };
 }

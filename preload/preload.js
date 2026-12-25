@@ -22,6 +22,9 @@ contextBridge.exposeInMainWorld('todoAPI', {
     purge: id => call('tasks:purge', id),
     emptyTrash: () => call('tasks:emptyTrash'),
   },
+  images: {
+    forTask: taskId => call('images:forTask', taskId),
+  },
   tags: {
     list: () => call('tags:list'),
     create: name => call('tags:create', name),

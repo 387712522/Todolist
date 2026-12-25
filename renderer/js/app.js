@@ -104,11 +104,11 @@ function drawerViewHTML(t) {
     </div>
     <div class="section">
       <div class="sec-label">备注</div>
-      <div class="sec-value">${escHtml(t.notes) || '无'}</div>
+      <div class="sec-value">${richRenderView(t.notes) || '无'}</div>
     </div>
     <div class="section">
       <div class="sec-label">任务进展</div>
-      <div class="sec-value">${escHtml(t.progressNote) || '暂无进展记录'}</div>
+      <div class="sec-value">${richRenderView(t.progressNote) || '暂无进展记录'}</div>
     </div>`;
 }
 
@@ -159,27 +159,33 @@ function drawerEditHTML(t) {
     </div>
     <div class="form-row">
       <label>备注</label>
-      <textarea id="e-notes">${escHtml(t.notes || '')}</textarea>
+      <div class="rich-editor" id="e-notes" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="补充说明…可直接粘贴截图"></div>
     </div>
     <div class="form-row">
       <label>任务进展</label>
-      <textarea id="e-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期">${escHtml(t.progressNote || '')}</textarea>
+      <div class="rich-editor" id="e-progress" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="记录进展，Ctrl+; 插入当天日期，可直接粘贴截图"></div>
     </div>`;
 }
 
-function openDrawer(id) {
+async function openDrawer(id) {
   const t = state.tasks.find(x => x.id === id); if (!t) return;
   drawerTaskId = id;
   drawerMode = 'view';
+  richDiscardPending();
   $('#drawerMask').classList.add('show');
   $('#drawer').classList.add('show');
-  renderDrawer();
+  await renderDrawer();
 }
-function renderDrawer() {
+async function renderDrawer() {
   const t = state.tasks.find(x => x.id === drawerTaskId);
   if (!t) { closeDrawer(); return; }
+  const images = await richFetchImages(t.id);
+  if (state.tasks.find(x => x.id === drawerTaskId) !== t) return;
+  richSetImages(images);
   $('#d-body').innerHTML = drawerMode === 'view' ? drawerViewHTML(t) : drawerEditHTML(t);
   if (drawerMode === 'edit') {
+    richSetValue('e-notes', t.notes || '');
+    richSetValue('e-progress', t.progressNote || '');
     mselRender('e-tags', tagNames(), t.tags);
     drawerEditSubsRender();
   }
@@ -223,14 +229,16 @@ document.addEventListener('keydown', e => {
 async function drawerAction() {
   if (drawerMode === 'view') {
     drawerMode = 'edit';
+    richDiscardPending();
     const t0 = state.tasks.find(x => x.id === drawerTaskId);
     editSubs = t0 ? (t0.subtasks || []).map(s => ({ ...s })) : [];
-    renderDrawer();
+    await renderDrawer();
     return;
   }
   const title = $('#e-title').value.trim();
   if (!title) { toast('请填写任务标题'); $('#e-title').focus(); return; }
-  const t = state.tasks.find(x => x.id === drawerTaskId);
+  const progressNote = richGetValue('e-progress');
+  const notes = richGetValue('e-notes');
   try {
     await window.todoAPI.tasks.update(drawerTaskId, {
       title,
@@ -239,13 +247,15 @@ async function drawerAction() {
       category: $('#e-category').value,
       tags: mselValues('e-tags'),
       status: $('#e-status').value,
-      progressNote: $('#e-progress').value,
-      notes: $('#e-notes').value,
+      progressNote,
+      notes,
+      images: richCollectImages(notes, progressNote),
       subtasks: editSubs,
     });
     drawerMode = 'view';
+    richDiscardPending();
     await afterWrite();
-    renderDrawer(); // 保存后回到详情查看态（按钮变回"编辑"，界面恢复只读）
+    await renderDrawer(); // 保存后回到详情查看态（按钮变回"编辑"，界面恢复只读）
     toast('任务已保存');
   } catch (err) { toast(err.message); }
 }
@@ -254,6 +264,7 @@ function closeDrawer() {
   drawerMode = 'view';
   $('#drawerMask').classList.remove('show');
   $('#drawer').classList.remove('show');
+  richDiscardPending();
 }
 /* 遮罩点击：查看态直接关闭；编辑态不响应（须 × / Esc 关闭），防止误触丢内容 */
 function drawerMaskClick() {

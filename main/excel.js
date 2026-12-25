@@ -6,6 +6,8 @@ const HEADERS = ['标题', '重要程度', '截止日期', '分类', '标签', '
 
 /* 子任务序列化：✓ 已完成；○ 未完成，分号分隔 */
 const subText = subs => (subs || []).map(s => `${s.done ? '✓' : '○'} ${s.title}`).join('；');
+/* 图片标记在 Excel 中以占位文字呈现，避免 base64 撑爆单元格 */
+const plainText = s => String(s || '').replace(/\[\[img:[A-Za-z0-9_-]{8,64}\|\d{1,4}x\d{1,4}\]\]/g, '[图片]');
 /* 子任务解析：兼容 ✓/√/☑ 为完成，○/无标记为未完成 */
 function parseSubtasks(v) {
   const s = String(v ?? '').trim();
@@ -27,7 +29,7 @@ async function exportExcel(db, filePath) {
   for (const t of db.listTasks()) {
     ws.addRow([
       t.title, t.priority, t.dueDate || '', t.category,
-      t.tags.join('、'), subText(t.subtasks), t.status, t.progressNote || '', t.notes || '',
+      t.tags.join('、'), subText(t.subtasks), t.status, plainText(t.progressNote), plainText(t.notes),
       t.createdAt || '', t.completedAt || '', t.updatedAt || '',
     ]);
   }

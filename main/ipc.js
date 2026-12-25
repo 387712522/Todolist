@@ -15,6 +15,7 @@ function register(db, dialog) {
     'tasks:restore': (e, id) => db.restoreTask(id),
     'tasks:purge': (e, id) => db.purgeTask(id),
     'tasks:emptyTrash': () => db.emptyTrash(),
+    'images:forTask': (e, taskId) => db.getTaskImages(taskId),
 
     'tags:list': () => db.listTags(),
     'tags:create': (e, name) => db.createTag(name),

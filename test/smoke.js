@@ -106,6 +106,43 @@ app.whenReady().then(async () => {
     check('JSON 导入', rj.success === jsonCount);
     check('JSON 往返：任务数一致', db.listTasks().length === jsonCount);
 
+    // 任务图片：创建、JSON/Excel 兼容、移除清理与非法校验
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFgAI/6+yB7AAAAABJRU5ErkJggg==';
+    const imgId = 'img_test_0001';
+    const token = `[[img:${imgId}|120x80]]`;
+    const tImg = db.createTask({
+      title: '图片任务', notes: '备注' + token, progressNote: '进展' + token,
+      images: [{ id: imgId, mime: 'image/png', width: 1, height: 1, dataUrl: png }],
+    });
+    check('图片写入 task_images', db.getTaskImages(tImg.id)[imgId]?.dataUrl === png);
+    const backup = db.exportJSON();
+    check('JSON 备份包含图片数据', backup.images.some(i => i.taskId === tImg.id && i.id === imgId));
+    db.purgeAllTasks();
+    db.importJSON(backup);
+    const imgBackTask = db.listTasks().find(t => t.title === '图片任务');
+    check('JSON 恢复图片可读取', !!imgBackTask && db.getTaskImages(imgBackTask.id)[imgId]?.dataUrl === png);
+    const xlsx2 = path.join(os.tmpdir(), `todo-img-${Date.now()}.xlsx`);
+    await excel.exportExcel(db, xlsx2);
+    db.purgeAllTasks();
+    await excel.importExcel(db, xlsx2, '追加导入');
+    const excelImgTask = db.listTasks().find(t => t.title === '图片任务');
+    check('Excel 导出用 [图片] 占位', excelImgTask?.notes.includes('[图片]') && excelImgTask?.progressNote.includes('[图片]'));
+    const curImgTask = excelImgTask;
+    if (curImgTask) {
+      db.updateTask(curImgTask.id, { ...curImgTask, notes: '已移除图片', progressNote: '', images: [] });
+      check('移除图片标记后清理图片', !db.getTaskImages(curImgTask.id)[imgId]);
+    } else {
+      check('移除图片标记后清理图片', false);
+    }
+    let rejected = false;
+    try {
+      db.createTask({
+        title: '非法图片', notes: token,
+        images: [{ id: imgId, mime: 'image/png', width: 1, height: 1, dataUrl: 'data:image/png;base64,AAAA' }],
+      });
+    } catch (err) { rejected = /图片内容无效/.test(err.message); }
+    check('非法图片内容被拒绝', rejected);
+
     console.log(failures === 0 ? '\n=== SMOKE OK ===' : `\n=== ${failures} FAILURES ===`);
   } catch (err) {
     console.error('SMOKE ERROR:', err);

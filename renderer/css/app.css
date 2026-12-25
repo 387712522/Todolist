@@ -722,6 +722,45 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
   border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring);
 }
+/* 备注 / 进展富文本编辑区：支持粘贴截图与拖动缩放 */
+.form-row .rich-editor {
+  width: 100%; min-height: 76px; max-height: 320px; overflow: auto;
+  border: 1px solid var(--control-border); border-radius: var(--radius);
+  padding: 8px var(--control-pad); font: inherit; font-size: var(--fs-body);
+  color: var(--text); background: var(--bg); outline: none;
+  line-height: 1.6; word-break: break-word;
+}
+.form-row .rich-editor:empty::before { content: attr(data-placeholder); color: var(--text-2); pointer-events: none; }
+.form-row .rich-editor:hover { border-color: var(--control-border-hover); }
+.form-row .rich-editor:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--focus-ring); }
+.rich-img {
+  position: relative; display: inline-block; margin: 4px 0; max-width: 100%;
+  border: 1px solid var(--border); border-radius: var(--radius-s);
+  line-height: 0; background: var(--fill-soft); vertical-align: middle;
+}
+.rich-img img { display: block; max-width: 100%; border-radius: calc(var(--radius-s) - 1px); user-select: none; -webkit-user-drag: none; }
+.rich-img:hover, .rich-img.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rich-img-tools { position: absolute; inset: 0; pointer-events: none; }
+.rich-img-del {
+  position: absolute; right: -9px; top: -9px; pointer-events: auto; opacity: 0;
+  width: 20px; height: 20px; padding: 0; border: 1px solid var(--border); border-radius: 50%;
+  background: var(--bg); color: var(--text-2); font-size: 14px; line-height: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: opacity var(--tr-fast);
+}
+.rich-img-del:hover { color: var(--danger-text); background: var(--tint-danger); }
+.rich-img-resize {
+  position: absolute; right: -9px; bottom: -9px; pointer-events: auto; opacity: 0;
+  width: 14px; height: 14px; cursor: nwse-resize; touch-action: none;
+  border: 2px solid var(--bg); border-radius: 3px; background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent); transition: opacity var(--tr-fast);
+}
+.rich-img:hover .rich-img-del, .rich-img.selected .rich-img-del,
+.rich-img:hover .rich-img-resize, .rich-img.selected .rich-img-resize { opacity: 1; }
+.rich-view-img {
+  display: block; margin: 8px 0; max-width: 100%; height: auto;
+  border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--fill-soft);
+}
 .form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .form-3col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 /* 截止日期：文本框可选中复制 + 右侧透明原生日期选择器 */
@@ -832,7 +871,7 @@ main { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: co
 /* 悬停/按压反馈的统一过渡：0.12s，避免背景色瞬间跳变 */
 button, .nav-item, .task-row, .chip, .tb-chip, .cal-cell, .cal-task, .cal-more,
 .list-menu button, .data-dropdown button, .msel-opt, .msel-btn, .quad-item,
-.day-pop-item, .icon-btn, .search, .quick-add, select, input, textarea, .trash-btn,
+.day-pop-item, .icon-btn, .search, .quick-add, select, input, textarea, .rich-editor, .trash-btn,
 .row-actions button, .tb-dir, .tag-pick .chip {
   transition: background-color var(--tr-fast), border-color var(--tr-fast),
               color var(--tr-fast), box-shadow var(--tr-fast), opacity var(--tr-fast),

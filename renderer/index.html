@@ -224,11 +224,11 @@
     </div>
     <div class="form-row">
       <label>备注</label>
-      <textarea id="f-notes" placeholder="补充说明…"></textarea>
+      <div class="rich-editor" id="f-notes" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="补充说明…可直接粘贴截图"></div>
     </div>
     <div class="form-row">
       <label>任务进展</label>
-      <textarea id="f-progress" placeholder="记录进展，Ctrl+; 可快速插入当天日期"></textarea>
+      <div class="rich-editor" id="f-progress" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="记录进展，Ctrl+; 插入当天日期，可直接粘贴截图"></div>
     </div>
     <div class="modal-foot">
       <button class="btn-danger" id="btnDelete" style="display:none" onclick="deleteTask()">删除</button>
@@ -285,6 +285,7 @@
 
 <script src="js/api.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/rich-editor.js"></script>
 <script src="js/task-modal.js"></script>
 <script src="js/views/list-view.js"></script>
 <script src="js/views/quadrant-view.js"></script>
